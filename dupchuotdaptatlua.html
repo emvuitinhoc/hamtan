@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Biệt Đội Cứu Hỏa Tí Hon - Luyện Nhấp Đúp Chuột Lớp 1</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải phông chữ tròn trịa thân thiện với học sinh lớp 1 -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Nunito', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            background: #E0F2FE;
+        }
+
+        /* Con trỏ hình mục tiêu phun nước khi vào vùng chơi */
+        .firefighter-cursor {
+            cursor: crosshair;
+        }
+
+        /* Hiệu ứng ngọn lửa bập bùng nhiều lớp */
+        @keyframes flameDance {
+            0%, 100% { transform: translate(-50%, -50%) scale(1) rotate(-2deg); }
+            25% { transform: translate(-50%, -52%) scale(1.06, 0.96) rotate(2deg); }
+            50% { transform: translate(-50%, -49%) scale(0.96, 1.07) rotate(-1deg); }
+            75% { transform: translate(-50%, -51%) scale(1.04, 0.98) rotate(3deg); }
+        }
+
+        @keyframes innerFlamePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(0.88, 1.12); }
+        }
+
+        @keyframes smokeRise {
+            0% { transform: translateY(0px) scale(0.7); opacity: 0.7; }
+            100% { transform: translateY(-28px) scale(1.3); opacity: 0; }
+        }
+
+        .fire-target {
+            animation: flameDance 0.9s ease-in-out infinite;
+            transition: filter 0.15s;
+        }
+
+        .fire-target:hover {
+            filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.95));
+        }
+
+        .flame-core {
+            transform-box: fill-box;
+            transform-origin: bottom center;
+            animation: innerFlamePulse 0.55s ease-in-out infinite;
+        }
+
+        .smoke-puff {
+            animation: smokeRise 1.6s ease-out infinite;
+        }
+
+        .smoke-puff-delay {
+            animation: smokeRise 1.6s ease-out 0.8s infinite;
+        }
+
+        /* Gợn sóng nước & nhắc nhở khi mới nhấp 1 lần */
+        @keyframes rippleExpand {
+            0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0.95; }
+            100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; }
+        }
+
+        .water-ripple {
+            position: fixed;
+            width: 54px;
+            height: 54px;
+            border-radius: 9999px;
+            border: 4px solid #38BDF8;
+            background: rgba(125, 211, 252, 0.25);
+            pointer-events: none;
+            z-index: 9990;
+            animation: rippleExpand 0.55s ease-out forwards;
+        }
+
+        @keyframes hintPopUp {
+            0% { transform: translate(-50%, 0px) scale(0.8); opacity: 0; }
+            15% { transform: translate(-50%, -12px) scale(1.05); opacity: 1; }
+            85% { transform: translate(-50%, -18px) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -26px) scale(0.95); opacity: 0; }
+        }
+
+        .double-click-hint-toast {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9995;
+            animation: hintPopUp 1.15s ease-out forwards;
+        }
+
+        /* Hiệu ứng hơi nước & mầm hoa nở sau khi dập tắt lửa */
+        @keyframes steamFade {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+            100% { transform: translate(-50%, -95%) scale(1.5); opacity: 0; }
+        }
+
+        .steam-cloud {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9985;
+            animation: steamFade 0.85s ease-out forwards;
+        }
+
+        @keyframes flowerBloom {
+            0% { transform: translate(-50%, -50%) scale(0) rotate(-30deg); opacity: 0; }
+            60% { transform: translate(-50%, -50%) scale(1.2) rotate(8deg); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .bloomed-flower {
+            animation: flowerBloom 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Hiệu ứng chim/thú giật mình khi bị nhấp đúp nhầm */
+        @keyframes critterStartled {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            25% { transform: translateY(-22px) rotate(-10deg) scale(1.12); }
+            50% { transform: translateY(-8px) rotate(10deg) scale(1.1); }
+            75% { transform: translateY(-16px) rotate(-6deg) scale(1.06); }
+        }
+
+        .critter-jump {
+            animation: critterStartled 0.65s ease-out;
+        }
+
+        /* Rung nhẹ màn hình khi nhấp nhầm vào bạn thú */
+        @keyframes screenGentleShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+
+        .screen-shake {
+            animation: screenGentleShake 0.4s ease-in-out;
+        }
+
+        /* Chuyển động mây trời & tia nắng nền */
+        @keyframes cloudFloat {
+            0%, 100% { transform: translateX(0px); }
+            50% { transform: translateX(32px); }
+        }
+
+        .cloud-drift {
+            animation: cloudFloat 16s ease-in-out infinite;
+        }
+
+        @keyframes sunGlow {
+            0%, 100% { transform: scale(1); opacity: 0.85; }
+            50% { transform: scale(1.08); opacity: 1; }
+        }
+
+        .sun-pulse {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: sunGlow 4s ease-in-out infinite;
+        }
+
+        @keyframes floatBounce {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .animate-float {
+            animation: floatBounce 2.4s ease-in-out infinite;
+        }
+
+        @keyframes timerWarning {
+            0%, 100% { transform: scale(1); background-color: #FEE2E2; color: #DC2626; border-color: #F87171; }
+            50% { transform: scale(1.08); background-color: #FECACA; color: #B91C1C; border-color: #EF4444; }
+        }
+
+        .timer-urgent {
+            animation: timerWarning 0.8s infinite;
+        }
+
+        /* Hiệu ứng pháo hoa ăn mừng */
+        @keyframes fireworkBurst {
+            0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(1.3); opacity: 0; }
+        }
+
+        .firework-spark {
+            position: fixed;
+            pointer-events: none;
+            z-index: 10000;
+            animation: fireworkBurst 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between select-none">
+
+    <!-- THANH TRẠNG THÁI TRÊN CÙNG (HEADER) -->
+    <header id="game-header" class="hidden w-full bg-white/95 backdrop-blur-md border-b-4 border-red-300 px-3 sm:px-6 py-2 shadow-md z-40">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
+            <!-- Thông tin vòng chơi -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <span class="text-2xl sm:text-4xl">🚒</span>
+                <div>
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span id="round-badge" class="bg-red-500 text-white text-xs sm:text-sm font-black px-2.5 py-0.5 rounded-full shadow-sm">
+                            VÒNG 1/2
+                        </span>
+                        <h1 id="round-title" class="text-base sm:text-xl font-black text-slate-800">
+                            Dập Tắt Đốm Lửa Khu Rừng
+                        </h1>
+                    </div>
+                    <p id="round-hint" class="text-xs sm:text-sm text-slate-600 font-bold hidden sm:block">
+                        Nhấp đúp chuột trái (2 lần liên tiếp) vào đốm lửa để phun nước dập tắt!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Thanh tiến độ dập lửa (0 / 25) -->
+            <div class="flex-1 max-w-xs sm:max-w-md mx-2">
+                <div class="flex justify-between text-xs sm:text-sm font-extrabold text-slate-600 mb-1">
+                    <span>Đốm lửa đã tắt:</span>
+                    <span id="progress-text" class="text-sky-600 font-black">0 / 25</span>
+                </div>
+                <div class="w-full h-4 sm:h-5 bg-slate-100 rounded-full overflow-hidden border-2 border-slate-200 p-0.5">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-400 via-blue-500 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Đồng hồ đếm ngược 06:00 & Nút Âm thanh -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div id="timer-box" class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-300 text-amber-800 px-3 py-1.5 rounded-2xl font-black text-base sm:text-xl shadow-inner">
+                    <span>⏰</span>
+                    <span id="timer-display">06:00</span>
+                </div>
+                <button id="sound-toggle-btn" onclick="toggleSound()" title="Bật / Tắt âm thanh"
+                    class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 flex items-center justify-center text-xl sm:text-2xl shadow-sm active:scale-95 transition cursor-pointer">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- KHU VỰC CHƠI CHÍNH -->
+    <main id="game-container" class="relative flex-1 w-full h-full overflow-hidden flex items-center justify-center">
+
+        <!-- 1. MÀN HÌNH BẮT ĐẦU -->
+        <div id="start-screen" class="relative z-30 w-full max-w-2xl mx-4 bg-white/95 rounded-3xl border-4 border-red-400 p-6 sm:p-10 text-center shadow-2xl">
+            <div class="flex justify-center items-center gap-4 text-5xl sm:text-7xl mb-4 animate-float">
+                <span>🚒</span>
+                <span>💦</span>
+                <span>🔥</span>
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-600 via-orange-500 to-sky-600 mb-3 tracking-tight">
+                BIỆT ĐỘI CỨU HỎA TÍ HON
+            </h1>
+            <p class="text-slate-600 font-bold text-base sm:text-xl mb-6">
+                Luyện thao tác <span class="text-red-600 font-black underline decoration-wavy">NHẤP ĐÚP CHUỘT (2 lần liên tiếp)</span> để phun nước dập lửa!
+            </p>
+
+            <!-- Tóm tắt 2 vòng chơi -->
+            <div class="grid grid-cols-2 gap-3 sm:gap-5 mb-6">
+                <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4">
+                    <div class="text-3xl sm:text-4xl mb-1.5">🌲🔥🐦</div>
+                    <div class="font-black text-emerald-800 text-sm sm:text-lg">VÒNG 1: BẢO VỆ RỪNG</div>
+                    <div class="text-slate-600 text-xs sm:text-sm font-bold mt-1">Dập 25 đốm lửa • Tránh các bạn thú nhé!</div>
+                </div>
+                <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-4">
+                    <div class="text-3xl sm:text-4xl mb-1.5">🏡🚒💦</div>
+                    <div class="font-black text-sky-800 text-sm sm:text-lg">VÒNG 2: CỨU BIỆT THỰ</div>
+                    <div class="text-slate-600 text-xs sm:text-sm font-bold mt-1">Dập 25 đốm lửa trên cửa sổ & bầu trời!</div>
+                </div>
+            </div>
+
+            <div class="inline-flex items-center gap-2 bg-amber-100 text-amber-900 font-extrabold px-4 py-2 rounded-full text-sm sm:text-base mb-6 border-2 border-amber-300">
+                <span>⏱️ Thời gian: 6 phút</span>
+                <span>•</span>
+                <span>🖱️ Nhấp đúp chuột trái</span>
+            </div>
+
+            <div>
+                <button onclick="startGame()"
+                    class="w-full sm:w-auto px-12 py-4 bg-gradient-to-r from-red-500 via-orange-500 to-amber-500 hover:from-red-600 hover:to-amber-600 text-white font-black text-xl sm:text-2xl rounded-full shadow-lg shadow-red-200 border-b-4 border-red-700 active:translate-y-1 transition cursor-pointer">
+                    🚨 XUẤT PHÁT CỨU HỎA
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. VÒNG 1: DẬP TẮT ĐỐM LỬA KHU RỪNG (NHẤP ĐÚP MỤC TIÊU ĐỨNG YÊN - 20 ĐỐM LỬA + 6 CHIM/THÚ) -->
+        <div id="round1-view" class="hidden firefighter-cursor relative w-full h-full overflow-hidden">
+            <!-- Bối cảnh Khu Rừng Xanh Tươi Ban Ngày vẽ SVG chi tiết nhiều lớp -->
+            <svg viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 w-full h-full pointer-events-none">
+                <defs>
+                    <linearGradient id="r1SkyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#38BDF8"/>
+                        <stop offset="48%" stop-color="#BAE6FD"/>
+                        <stop offset="100%" stop-color="#FEF9C3"/>
+                    </linearGradient>
+                    <linearGradient id="mountainFarGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#93C5FD"/>
+                        <stop offset="100%" stop-color="#60A5FA"/>
+                    </linearGradient>
+                    <linearGradient id="mountainMidGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#6EE7B7"/>
+                        <stop offset="100%" stop-color="#34D399"/>
+                    </linearGradient>
+                    <linearGradient id="forestGrassGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#4ADE80"/>
+                        <stop offset="45%" stop-color="#22C55E"/>
+                        <stop offset="100%" stop-color="#15803D"/>
+                    </linearGradient>
+                    <linearGradient id="streamWaterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#7DD3FC"/>
+                        <stop offset="50%" stop-color="#38BDF8"/>
+                        <stop offset="100%" stop-color="#0284C7"/>
+                    </linearGradient>
+                    <linearGradient id="barkWoodGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#451A03"/>
+                        <stop offset="45%" stop-color="#78350F"/>
+                        <stop offset="100%" stop-color="#451A03"/>
+                    </linearGradient>
+                </defs>
+
+                <!-- 1. Bầu trời & Mặt trời -->
+                <rect width="1440" height="820" fill="url(#r1SkyGrad)"/>
+                <circle cx="1280" cy="105" r="78" fill="#FEF08A" opacity="0.55" class="sun-pulse"/>
+                <circle cx="1280" cy="105" r="46" fill="#FACC15" stroke="#F59E0B" stroke-width="3"/>
+
+                <!-- Mây trắng bồng bềnh -->
+                <g class="cloud-drift" fill="#FFFFFF" opacity="0.92">
+                    <path d="M 160 110 Q 160 82 192 82 Q 212 56 248 62 Q 282 56 298 85 Q 332 88 332 115 Q 332 138 302 138 L 185 138 Q 160 138 160 110 Z"/>
+                    <path d="M 740 85 Q 740 60 768 60 Q 785 38 818 44 Q 848 38 864 64 Q 892 66 892 90 Q 892 110 866 110 L 762 110 Q 740 110 740 85 Z"/>
+                </g>
+
+                <!-- 2. Dãy núi mờ phía xa -->
+                <path d="M -30 460 L 180 250 L 390 420 L 620 220 L 880 430 L 1140 240 L 1470 460 L 1470 820 L -30 820 Z" fill="url(#mountainFarGrad)" opacity="0.65"/>
+                <path d="M -30 490 Q 260 330 560 460 Q 880 310 1220 450 Q 1360 410 1470 460 L 1470 820 L -30 820 Z" fill="url(#mountainMidGrad)"/>
+
+                <!-- 3. Rừng cây thông & cây lá rộng tầng xa -->
+                <g fill="#059669" opacity="0.85">
+                    <polygon points="80,460 125,330 170,460"/>
+                    <polygon points="145,465 195,310 245,465"/>
+                    <polygon points="480,455 525,335 570,455"/>
+                    <polygon points="940,450 990,315 1040,450"/>
+                    <polygon points="1015,460 1060,340 1105,460"/>
+                </g>
+
+                <!-- 4. Thảm cỏ xanh rộng lớn tiền cảnh -->
+                <path d="M -30 475 Q 480 425 960 465 Q 1240 485 1470 450 L 1470 820 L -30 820 Z" fill="url(#forestGrassGrad)"/>
+
+                <!-- 5. Dòng suối nhỏ uốn lượn trong xanh -->
+                <path d="M 520 458 C 460 520, 660 575, 580 655 C 500 730, 740 770, 690 825 L 845 825 C 885 760, 645 720, 710 645 C 775 565, 560 515, 595 458 Z"
+                      fill="url(#streamWaterGrad)" stroke="#BAE6FD" stroke-width="4"/>
+                <!-- Đá cuội ven suối -->
+                <ellipse cx="555" cy="645" rx="18" ry="10" fill="#94A3B8"/>
+                <ellipse cx="735" cy="625" rx="22" ry="11" fill="#64748B"/>
+                <ellipse cx="670" cy="765" rx="24" ry="12" fill="#94A3B8"/>
+
+                <!-- 6. Hai cây cổ thụ lớn hai bên bìa rừng (thân gỗ có vân, tán lá nhiều tầng) -->
+                <!-- Cây cổ thụ bên trái -->
+                <g>
+                    <path d="M 75 580 C 105 565, 118 530, 120 450 L 120 270 L 65 215 L 82 200 L 124 242 L 138 175 L 158 175 L 164 245 L 220 205 L 235 220 L 172 272 L 172 450 C 174 530, 188 565, 222 580 Z"
+                          fill="url(#barkWoodGrad)" stroke="#290C04" stroke-width="3"/>
+                    <path d="M 138 545 L 138 320" stroke="#451A03" stroke-width="3" opacity="0.7"/>
+                    <circle cx="85" cy="215" r="78" fill="#15803D"/>
+                    <circle cx="215" cy="215" r="82" fill="#15803D"/>
+                    <circle cx="148" cy="145" r="92" fill="#22C55E"/>
+                    <circle cx="115" cy="195" r="72" fill="#4ADE80" opacity="0.85"/>
+                    <circle cx="185" cy="190" r="74" fill="#4ADE80" opacity="0.85"/>
+                </g>
+
+                <!-- Cây cổ thụ bên phải -->
+                <g>
+                    <path d="M 1215 570 C 1245 555, 1258 520, 1260 440 L 1260 265 L 1205 210 L 1222 195 L 1264 238 L 1278 170 L 1298 170 L 1304 240 L 1360 200 L 1375 215 L 1312 268 L 1312 440 C 1314 520, 1328 555, 1362 570 Z"
+                          fill="url(#barkWoodGrad)" stroke="#290C04" stroke-width="3"/>
+                    <circle cx="1225" cy="210" r="78" fill="#15803D"/>
+                    <circle cx="1355" cy="210" r="82" fill="#15803D"/>
+                    <circle cx="1288" cy="140" r="92" fill="#22C55E"/>
+                    <circle cx="1255" cy="190" r="72" fill="#4ADE80" opacity="0.85"/>
+                    <circle cx="1325" cy="185" r="74" fill="#4ADE80" opacity="0.85"/>
+                </g>
+
+                <!-- 7. Bụi rậm xanh & Hoa dại trên thảm cỏ -->
+                <g fill="#16A34A">
+                    <circle cx="320" cy="515" r="34"/><circle cx="352" cy="510" r="40"/><circle cx="385" cy="518" r="32"/>
+                    <circle cx="1055" cy="505" r="36"/><circle cx="1090" cy="498" r="42"/><circle cx="1125" cy="508" r="34"/>
+                </g>
+                <!-- Hoa dại rải rác -->
+                <g>
+                    <circle cx="265" cy="645" r="6" fill="#FFFFFF"/><circle cx="265" cy="645" r="2.5" fill="#FACC15"/>
+                    <circle cx="425" cy="725" r="6" fill="#F472B6"/><circle cx="425" cy="725" r="2.5" fill="#FEF08A"/>
+                    <circle cx="965" cy="685" r="6" fill="#FFFFFF"/><circle cx="965" cy="685" r="2.5" fill="#FACC15"/>
+                    <circle cx="1165" cy="735" r="6" fill="#C084FC"/><circle cx="1165" cy="735" r="2.5" fill="#FEF08A"/>
+                </g>
+            </svg>
+
+            <!-- Lớp chứa các mầm hoa tươi nở ra sau khi dập tắt đốm lửa -->
+            <div id="r1-flowers-layer" class="absolute inset-0 w-full h-full pointer-events-none z-10"></div>
+
+            <!-- Xe cứu hỏa mini dễ thương đỗ ở góc dưới bên trái khu rừng với vòi rồng sẵn sàng -->
+            <div id="r1-fire-truck-unit" class="fixed bottom-2 left-2 sm:bottom-4 sm:left-6 w-48 sm:w-64 z-30 pointer-events-none">
+                <svg viewBox="0 0 280 175" class="w-full h-full drop-shadow-2xl overflow-visible">
+                    <!-- Đèn còi ưu tiên nhấp nháy trên nóc -->
+                    <rect x="155" y="18" width="24" height="16" rx="8" fill="#38BDF8" stroke="#0284C7" stroke-width="2"/>
+                    <circle cx="167" cy="14" r="14" fill="#7DD3FC" opacity="0.55" class="sun-pulse"/>
+
+                    <!-- Thang cứu hỏa màu vàng trên nóc xe -->
+                    <g transform="rotate(-8 110 42)">
+                        <rect x="28" y="34" width="145" height="7" rx="3" fill="#FACC15" stroke="#B45309" stroke-width="2"/>
+                        <rect x="28" y="46" width="145" height="7" rx="3" fill="#FACC15" stroke="#B45309" stroke-width="2"/>
+                        <line x1="45" y1="34" x2="45" y2="53" stroke="#B45309" stroke-width="3"/>
+                        <line x1="70" y1="34" x2="70" y2="53" stroke="#B45309" stroke-width="3"/>
+                        <line x1="95" y1="34" x2="95" y2="53" stroke="#B45309" stroke-width="3"/>
+                        <line x1="120" y1="34" x2="120" y2="53" stroke="#B45309" stroke-width="3"/>
+                        <line x1="145" y1="34" x2="145" y2="53" stroke="#B45309" stroke-width="3"/>
+                    </g>
+
+                    <!-- Vòi rồng phun nước trên nóc xe -->
+                    <path d="M 95 45 L 95 28 L 118 22" fill="none" stroke="#64748B" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="118" cy="22" r="6" fill="#38BDF8"/>
+
+                    <!-- Thân xe cứu hỏa đỏ rực -->
+                    <rect x="22" y="54" width="140" height="82" rx="14" fill="#EF4444" stroke="#991B1B" stroke-width="3"/>
+                    <!-- Cabin đầu xe -->
+                    <path d="M 156 36 L 218 36 C 232 36, 242 46, 246 62 L 254 92 C 256 100, 256 136, 244 136 L 156 136 Z"
+                          fill="#DC2626" stroke="#991B1B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Kính chắn gió cabin -->
+                    <path d="M 168 46 L 214 46 C 222 46, 228 52, 231 62 L 236 82 L 168 82 Z"
+                          fill="#BAE6FD" stroke="#0284C7" stroke-width="2.5"/>
+                    <!-- Sọc trắng phản quang thân xe -->
+                    <rect x="24" y="96" width="228" height="12" rx="4" fill="#FFFFFF"/>
+                    <!-- Huy hiệu cứu hỏa 114 -->
+                    <circle cx="88" cy="76" r="16" fill="#FEF08A" stroke="#F59E0B" stroke-width="2"/>
+                    <text x="88" y="82" text-anchor="middle" font-size="18" font-weight="900" fill="#DC2626">114</text>
+
+                    <!-- Đèn pha vàng sáng -->
+                    <rect x="246" y="102" width="10" height="16" rx="4" fill="#FEF08A" stroke="#F59E0B" stroke-width="2"/>
+
+                    <!-- Hai bánh xe to khỏe -->
+                    <circle cx="72" cy="138" r="24" fill="#1E293B" stroke="#0F172A" stroke-width="3"/>
+                    <circle cx="72" cy="138" r="11" fill="#CBD5E1"/>
+                    <circle cx="204" cy="138" r="24" fill="#1E293B" stroke="#0F172A" stroke-width="3"/>
+                    <circle cx="204" cy="138" r="11" fill="#CBD5E1"/>
+                </svg>
+            </div>
+
+            <!-- Lớp chứa các đốm lửa đứng yên ở Vòng 1 -->
+            <div id="r1-fires-layer" class="absolute inset-0 w-full h-full z-20"></div>
+
+            <!-- Lớp chứa 6 bạn chim & thú rừng bay/chạy ngang qua ở Vòng 1 -->
+            <div id="r1-critters-layer" class="absolute inset-0 w-full h-full pointer-events-none z-30"></div>
+        </div>
+
+        <!-- 3. VÒNG 2: GIẢI CỨU BIỆT THỰ PHỐ XINH (25 ĐỐM LỬA CỬA SỔ & BAY LÊN + CHIM/BƯỚM/ONG + XE CỨU HỎA) -->
+        <div id="round2-view" class="hidden firefighter-cursor relative w-full h-full overflow-hidden">
+            <!-- Bối cảnh Ngôi Biệt Thự Phố Xinh & Vườn Hoa vẽ SVG chi tiết -->
+            <svg viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 w-full h-full pointer-events-none">
+                <defs>
+                    <linearGradient id="r2SkyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#0EA5E9"/>
+                        <stop offset="52%" stop-color="#BAE6FD"/>
+                        <stop offset="100%" stop-color="#FEF3C7"/>
+                    </linearGradient>
+                    <linearGradient id="houseWallGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#FFFBEB"/>
+                        <stop offset="100%" stop-color="#FDE68A"/>
+                    </linearGradient>
+                    <linearGradient id="roofTileGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#F87171"/>
+                        <stop offset="100%" stop-color="#DC2626"/>
+                    </linearGradient>
+                </defs>
+
+                <!-- Bầu trời & Mặt trời -->
+                <rect width="1440" height="820" fill="url(#r2SkyGrad)"/>
+                <circle cx="195" cy="110" r="76" fill="#FEF08A" opacity="0.55" class="sun-pulse"/>
+                <circle cx="195" cy="110" r="44" fill="#FACC15" stroke="#F59E0B" stroke-width="3"/>
+
+                <!-- Mây trắng trôi nhẹ -->
+                <g class="cloud-drift" fill="#FFFFFF" opacity="0.92">
+                    <path d="M 380 95 Q 380 70 408 70 Q 425 48 458 54 Q 488 48 504 74 Q 532 76 532 100 Q 532 120 506 120 L 402 120 Q 380 120 380 95 Z"/>
+                    <path d="M 1020 115 Q 1020 88 1052 88 Q 1072 62 1108 68 Q 1142 62 1158 91 Q 1192 94 1192 121 Q 1192 144 1162 144 L 1045 144 Q 1020 144 1020 115 Z"/>
+                </g>
+
+                <!-- Thảm cỏ & Mặt đường phố phía trước -->
+                <rect x="0" y="540" width="1440" height="175" fill="#4ADE80"/>
+                <rect x="0" y="695" width="1440" height="125" fill="#64748B"/>
+                <line x1="0" y1="755" x2="1440" y2="755" stroke="#F8FAFC" stroke-width="6" stroke-dasharray="42 32"/>
+
+                <!-- Hàng rào gỗ trắng hai bên sân vườn -->
+                <g fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5">
+                    <rect x="330" y="535" width="780" height="10" rx="4"/>
+                    <rect x="330" y="565" width="780" height="10" rx="4"/>
+                    <rect x="360" y="515" width="16" height="75" rx="6"/>
+                    <rect x="410" y="515" width="16" height="75" rx="6"/>
+                    <rect x="460" y="515" width="16" height="75" rx="6"/>
+                    <rect x="964" y="515" width="16" height="75" rx="6"/>
+                    <rect x="1014" y="515" width="16" height="75" rx="6"/>
+                    <rect x="1064" y="515" width="16" height="75" rx="6"/>
+                </g>
+
+                <!-- NGÔI BIỆT THỰ PHỐ XINH 2 TẦNG Ở TRUNG TÂM -->
+                <g>
+                    <!-- Ống khói -->
+                    <rect x="835" y="165" width="38" height="75" rx="4" fill="#B91C1C" stroke="#7F1D1D" stroke-width="3"/>
+                    <rect x="829" y="158" width="50" height="14" rx="4" fill="#991B1B"/>
+
+                    <!-- Thân nhà 2 tầng -->
+                    <rect x="490" y="305" width="460" height="295" rx="12" fill="url(#houseWallGrad)" stroke="#D97706" stroke-width="4"/>
+                    <!-- Đường chỉ ngăn tầng 1 và tầng 2 -->
+                    <rect x="482" y="445" width="476" height="14" rx="6" fill="#F59E0B"/>
+
+                    <!-- Mái ngói đỏ tam giác -->
+                    <polygon points="455,312 720,145 985,312" fill="url(#roofTileGrad)" stroke="#991B1B" stroke-width="4" stroke-linejoin="round"/>
+                    <!-- Cửa sổ tròn áp mái -->
+                    <circle cx="720" cy="252" r="28" fill="#BAE6FD" stroke="#991B1B" stroke-width="4"/>
+                    <line x1="720" y1="224" x2="720" y2="280" stroke="#991B1B" stroke-width="3"/>
+                    <line x1="692" y1="252" x2="748" y2="252" stroke="#991B1B" stroke-width="3"/>
+
+                    <!-- Cửa sổ tầng 2 (Trái & Phải) -->
+                    <rect x="535" y="340" width="76" height="78" rx="10" fill="#BAE6FD" stroke="#B45309" stroke-width="4"/>
+                    <line x1="573" y1="340" x2="573" y2="418" stroke="#B45309" stroke-width="3"/>
+                    <line x1="535" y1="379" x2="611" y2="379" stroke="#B45309" stroke-width="3"/>
+
+                    <rect x="829" y="340" width="76" height="78" rx="10" fill="#BAE6FD" stroke="#B45309" stroke-width="4"/>
+                    <line x1="867" y1="340" x2="867" y2="418" stroke="#B45309" stroke-width="3"/>
+                    <line x1="829" y1="379" x2="905" y2="379" stroke="#B45309" stroke-width="3"/>
+
+                    <!-- Cửa ban công giữa tầng 2 -->
+                    <rect x="684" y="335" width="72" height="110" rx="10" fill="#E0F2FE" stroke="#B45309" stroke-width="4"/>
+                    <rect x="664" y="415" width="112" height="32" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2.5"/>
+
+                    <!-- Cửa chính tầng 1 -->
+                    <path d="M 684 600 L 684 505 C 684 482, 756 482, 756 505 L 756 600 Z" fill="#92400E" stroke="#451A03" stroke-width="4"/>
+                    <circle cx="742" cy="548" r="5" fill="#FACC15"/>
+
+                    <!-- Cửa sổ lớn tầng 1 (Trái & Phải) -->
+                    <rect x="535" y="492" width="84" height="76" rx="10" fill="#BAE6FD" stroke="#B45309" stroke-width="4"/>
+                    <line x1="577" y1="492" x2="577" y2="568" stroke="#B45309" stroke-width="3"/>
+                    <line x1="535" y1="530" x2="619" y2="530" stroke="#B45309" stroke-width="3"/>
+
+                    <rect x="821" y="492" width="84" height="76" rx="10" fill="#BAE6FD" stroke="#B45309" stroke-width="4"/>
+                    <line x1="863" y1="492" x2="863" y2="568" stroke="#B45309" stroke-width="3"/>
+                    <line x1="821" y1="530" x2="905" y2="530" stroke="#B45309" stroke-width="3"/>
+                </g>
+
+                <!-- Cây xanh trang trí bên phải ngôi nhà -->
+                <g>
+                    <rect x="1135" y="470" width="24" height="125" rx="6" fill="#78350F"/>
+                    <circle cx="1147" cy="435" r="58" fill="#16A34A"/>
+                    <circle cx="1115" cy="455" r="42" fill="#22C55E"/>
+                    <circle cx="1178" cy="455" r="42" fill="#22C55E"/>
+                </g>
+            </svg>
+
+            <!-- Xe cứu hỏa mini dễ thương đỗ ở góc dưới bên trái với vòi rồng sẵn sàng -->
+            <div id="fire-truck-unit" class="fixed bottom-2 left-2 sm:bottom-4 sm:left-6 w-48 sm:w-64 z-30 pointer-events-none">
+                <svg viewBox="0 0 280 175" class="w-full h-full drop-shadow-2xl overflow-visible">
+                    <!-- Đèn còi ưu tiên nhấp nháy trên nóc -->
+                    <rect x="155" y="18" width="24" height="16" rx="8" fill="#38BDF8" stroke="#0284C7" stroke-width="2"/>
+                    <circle cx="167" cy="14" r="14" fill="#7DD3FC" opacity="0.55" class="sun-pulse"/>
+
+                    <!-- Thang cứu hỏa màu vàng trên nóc xe -->
+                    <g transform="rotate(-8 110 42)">
+                        <rect x="28" y="34" width="145" height="7" rx="3" fill="#FACC15" stroke="#B45309" stroke-width="2"/>
+                        <rect x="28" y="46" width="145" height="7" rx="3" fill="#FACC15" stroke="#B45309" stroke-width="2"/>
+                        <line x1="45" y1="34" x2="45" y2="53" stroke="#B45309" stroke-width="3"/>
+                        <line x1="70" y1="34" x2="70" y2="53" stroke="#B45309" stroke-width="3"/>
+                        <line x1="95" y1="34" x2="95" y2="53" stroke="#B45309" stroke-width="3"/>
+                        <line x1="120" y1="34" x2="120" y2="53" stroke="#B45309" stroke-width="3"/>
+                        <line x1="145" y1="34" x2="145" y2="53" stroke="#B45309" stroke-width="3"/>
+                    </g>
+
+                    <!-- Vòi rồng phun nước trên nóc xe -->
+                    <path d="M 95 45 L 95 28 L 118 22" fill="none" stroke="#64748B" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="118" cy="22" r="6" fill="#38BDF8"/>
+
+                    <!-- Thân xe cứu hỏa đỏ rực -->
+                    <rect x="22" y="54" width="140" height="82" rx="14" fill="#EF4444" stroke="#991B1B" stroke-width="3"/>
+                    <!-- Cabin đầu xe -->
+                    <path d="M 156 36 L 218 36 C 232 36, 242 46, 246 62 L 254 92 C 256 100, 256 136, 244 136 L 156 136 Z"
+                          fill="#DC2626" stroke="#991B1B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Kính chắn gió cabin -->
+                    <path d="M 168 46 L 214 46 C 222 46, 228 52, 231 62 L 236 82 L 168 82 Z"
+                          fill="#BAE6FD" stroke="#0284C7" stroke-width="2.5"/>
+                    <!-- Sọc trắng phản quang thân xe -->
+                    <rect x="24" y="96" width="228" height="12" rx="4" fill="#FFFFFF"/>
+                    <!-- Huy hiệu cứu hỏa 114 -->
+                    <circle cx="88" cy="76" r="16" fill="#FEF08A" stroke="#F59E0B" stroke-width="2"/>
+                    <text x="88" y="82" text-anchor="middle" font-size="18" font-weight="900" fill="#DC2626">114</text>
+
+                    <!-- Đèn pha vàng sáng -->
+                    <rect x="246" y="102" width="10" height="16" rx="4" fill="#FEF08A" stroke="#F59E0B" stroke-width="2"/>
+
+                    <!-- Hai bánh xe to khỏe -->
+                    <circle cx="72" cy="138" r="24" fill="#1E293B" stroke="#0F172A" stroke-width="3"/>
+                    <circle cx="72" cy="138" r="11" fill="#CBD5E1"/>
+                    <circle cx="204" cy="138" r="24" fill="#1E293B" stroke="#0F172A" stroke-width="3"/>
+                    <circle cx="204" cy="138" r="11" fill="#CBD5E1"/>
+                </svg>
+            </div>
+
+            <!-- Lớp chứa 25 đốm lửa trên cửa sổ & tàn lửa bay chậm lên trời -->
+            <div id="r2-fires-layer" class="absolute inset-0 w-full h-full z-20"></div>
+
+            <!-- Lớp chứa các bạn chim, bướm, ong bay lơ lửng trên bầu trời Vòng 2 -->
+            <div id="r2-critters-layer" class="absolute inset-0 w-full h-full pointer-events-none z-30"></div>
+        </div>
+
+        <!-- LỚP HIỆU ỨNG TIA NƯỚC PHUN TOÀN MÀN HÌNH (SVG OVERLAY) -->
+        <svg id="water-jet-overlay" class="fixed inset-0 w-full h-full pointer-events-none z-40"></svg>
+
+        <!-- 4. MODAL CHUYỂN VÒNG (SAU KHI DẬP XONG 25 ĐỐM LỬA Ở RỪNG) -->
+        <div id="round-complete-modal" class="hidden fixed inset-0 bg-slate-900/55 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl border-4 border-sky-400 p-6 sm:p-8 max-w-md w-full text-center shadow-2xl">
+                <div class="text-6xl sm:text-7xl mb-3 animate-bounce">🚒💦</div>
+                <h2 class="text-2xl sm:text-3xl font-black text-sky-600 mb-2">
+                    XUẤT SẮC! XONG VÒNG 1!
+                </h2>
+                <p class="text-slate-600 font-bold text-base sm:text-lg mb-6">
+                    Bé đã dập tắt toàn bộ 25 đốm lửa, giữ cho khu rừng xanh tươi an toàn!
+                </p>
+                <button onclick="proceedToRound2()"
+                    class="w-full py-3.5 bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 text-white font-black text-xl rounded-full shadow-lg border-b-4 border-red-700 active:translate-y-1 transition cursor-pointer">
+                    TIẾP TỤC VÒNG 2: CỨU BIỆT THỰ 🏡▶️
+                </button>
+            </div>
+        </div>
+
+        <!-- 5. MÀN HÌNH KẾT THÚC (HUY HIỆU CHIẾN SĨ CỨU HỎA NHÍ HOẶC HẾT 6 PHÚT) -->
+        <div id="end-screen" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl border-4 border-amber-400 p-6 sm:p-10 max-w-lg w-full text-center shadow-2xl">
+                <!-- Huy hiệu vàng Chiến Sĩ Cứu Hỏa Nhí Tài Ba -->
+                <div id="end-badge-visual" class="flex justify-center mb-3 animate-float">
+                    <svg viewBox="0 0 180 180" class="w-32 h-32 sm:w-40 sm:h-40 drop-shadow-xl">
+                        <defs>
+                            <radialGradient id="goldBadgeGrad" cx="35%" cy="30%" r="65%">
+                                <stop offset="0%" stop-color="#FEF9C3"/>
+                                <stop offset="45%" stop-color="#FACC15"/>
+                                <stop offset="85%" stop-color="#D97706"/>
+                                <stop offset="100%" stop-color="#92400E"/>
+                            </radialGradient>
+                        </defs>
+                        <!-- Ruy băng đỏ phía dưới -->
+                        <polygon points="55,125 35,172 62,160 80,175 90,130" fill="#DC2626" stroke="#991B1B" stroke-width="2"/>
+                        <polygon points="125,125 145,172 118,160 100,175 90,130" fill="#EF4444" stroke="#991B1B" stroke-width="2"/>
+                        <!-- Khiên huy hiệu vàng -->
+                        <path d="M90 14 L152 38 L144 102 C140 132, 90 156, 90 156 C90 156, 40 132, 36 102 L28 38 Z"
+                              fill="url(#goldBadgeGrad)" stroke="#78350F" stroke-width="5" stroke-linejoin="round"/>
+                        <path d="M90 25 L140 45 L133 98 C130 122, 90 143, 90 143 C90 143, 50 122, 47 98 L40 45 Z"
+                              fill="#FEF3C7" stroke="#D97706" stroke-width="2.5"/>
+                        <!-- Biểu tượng mũ & vòi rồng cứu hỏa ở tâm huy hiệu -->
+                        <text x="90" y="96" text-anchor="middle" font-size="54">🚒</text>
+                        <text x="90" y="124" text-anchor="middle" font-size="14" font-weight="900" fill="#B91C1C">★ 114 ★</text>
+                    </svg>
+                </div>
+
+                <h2 id="end-title" class="text-2xl sm:text-3xl font-black text-red-600 mb-2">
+                    CHIẾN SĨ CỨU HỎA NHÍ TÀI BA!
+                </h2>
+                <p id="end-subtitle" class="text-slate-600 font-bold text-base sm:text-lg mb-5">
+                    Bé đã nhấp đúp chuột siêu nhanh để dập tắt toàn bộ 50 đốm lửa!
+                </p>
+
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4 mb-6 grid grid-cols-2 gap-4">
+                    <div>
+                        <div class="text-xs sm:text-sm font-bold text-slate-500">Đốm lửa đã dập tắt</div>
+                        <div id="end-score" class="text-2xl sm:text-3xl font-black text-red-600">50 / 50</div>
+                    </div>
+                    <div>
+                        <div class="text-xs sm:text-sm font-bold text-slate-500">Thời gian hoàn thành</div>
+                        <div id="end-time" class="text-2xl sm:text-3xl font-black text-emerald-600">03:20</div>
+                    </div>
+                </div>
+
+                <button onclick="resetAndStartGame()"
+                    class="w-full py-4 bg-gradient-to-r from-red-500 via-orange-500 to-amber-500 hover:from-red-600 hover:to-amber-600 text-white font-black text-xl sm:text-2xl rounded-full shadow-lg border-b-4 border-red-700 active:translate-y-1 transition cursor-pointer">
+                    🔄 CHƠI LẠI TỪ ĐẦU
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        /* =====================================================================
+           1. HỆ THỐNG ÂM THANH WEB AUDIO API SINH ĐỘNG
+           ===================================================================== */
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-toggle-btn');
+            btn.textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) {
+                initAudio();
+                playFireSirenIntro();
+            }
+        }
+
+        // Tiếng còi xe cứu hỏa vui nhộn đầu game (Tò-tí-tò-te)
+        function playFireSirenIntro() {
+            if (!soundEnabled) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+
+            osc.frequency.setValueAtTime(587.33, now);       // D5
+            osc.frequency.linearRampToValueAtTime(783.99, now + 0.18); // G5
+            osc.frequency.linearRampToValueAtTime(587.33, now + 0.36); // D5
+            osc.frequency.linearRampToValueAtTime(783.99, now + 0.54); // G5
+
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.65);
+        }
+
+        // Tiếng vòi phun nước "Xì... ào!" + tiếng "Ting!" khen thưởng khi dập tắt lửa
+        function playWaterExtinguishSound() {
+            if (!soundEnabled) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+
+            // 1. Tạo tiếng nước phun "Xì... ào!" bằng nhiễu trắng lọc băng thông
+            const bufferSize = audioCtx.sampleRate * 0.35;
+            const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                output[i] = Math.random() * 2 - 1;
+            }
+
+            const whiteNoise = audioCtx.createBufferSource();
+            whiteNoise.buffer = noiseBuffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1400, now);
+            filter.frequency.exponentialRampToValueAtTime(450, now + 0.32);
+            filter.Q.value = 1.2;
+
+            const noiseGain = audioCtx.createGain();
+            noiseGain.gain.setValueAtTime(0.32, now);
+            noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+            whiteNoise.connect(filter);
+            filter.connect(noiseGain);
+            noiseGain.connect(audioCtx.destination);
+            whiteNoise.start(now);
+
+            // 2. Tiếng chuông "Ting!" cao vút đi kèm
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(987.77, now + 0.06); // B5
+            osc.frequency.exponentialRampToValueAtTime(1318.51, now + 0.2); // E6
+
+            gain.gain.setValueAtTime(0.22, now + 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + 0.06);
+            osc.stop(now + 0.42);
+        }
+
+        // Tiếng chim hót / kêu "Chíp!" dễ thương nếu nhấp nhầm vào chim/thú
+        function playCritterChirpSound() {
+            if (!soundEnabled) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+
+            osc.frequency.setValueAtTime(1450, now);
+            osc.frequency.exponentialRampToValueAtTime(2100, now + 0.08);
+            osc.frequency.exponentialRampToValueAtTime(1600, now + 0.16);
+
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        }
+
+        // Tiếng gợn nước nhẹ khi bé mới nhấp 1 lần
+        function playSingleTapBlip() {
+            if (!soundEnabled) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(680, now + 0.07);
+
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.09);
+        }
+
+        // Nhạc pháo hoa chúc mừng qua vòng / chiến thắng
+        function playVictoryFanfare() {
+            if (!soundEnabled) return;
+            initAudio();
+            const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+            notes.forEach((freq, idx) => {
+                const now = audioCtx.currentTime + idx * 0.11;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now);
+
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.42);
+            });
+        }
+
+        // Tiếng tíc-tắc nhẹ ở 30 giây cuối
+        function playTickSound() {
+            if (!soundEnabled) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1000, now);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.05);
+        }
+
+        /* =====================================================================
+           2. BỘ NHẬN DIỆN NHẤP ĐÚP CHUỘT (DOUBLE-CLICK) TỐI ƯU CHO LỚP 1
+           ===================================================================== */
+        // Khoảng cách 480ms giúp các em lớp 1 nhấp 2 lần liên tiếp dễ dàng và chính xác
+        const DOUBLE_CLICK_THRESHOLD_MS = 480;
+
+        function attachSmartDoubleClick(element, onDoubleClickSuccess, hintMessage = 'Nhấp 2 lần liên tiếp nhé!') {
+            let lastTapTime = 0;
+            let singleTapTimer = null;
+
+            element.addEventListener('pointerdown', (e) => {
+                if (!isGameRunning) return;
+                if (element.dataset.extinguished === 'true') return;
+                e.stopPropagation();
+
+                const now = performance.now();
+                const clientX = e.clientX;
+                const clientY = e.clientY;
+
+                // Hiệu ứng gợn sóng nước mỗi khi nhấp chuột
+                spawnWaterRipple(clientX, clientY);
+
+                if (now - lastTapTime <= DOUBLE_CLICK_THRESHOLD_MS) {
+                    // ĐÃ NHẤP ĐÚP THÀNH CÔNG!
+                    clearTimeout(singleTapTimer);
+                    lastTapTime = 0;
+                    onDoubleClickSuccess(clientX, clientY);
+                } else {
+                    // Lần nhấp thứ nhất -> Phát tiếng nhẹ & chờ lần nhấp thứ hai
+                    lastTapTime = now;
+                    playSingleTapBlip();
+
+                    clearTimeout(singleTapTimer);
+                    singleTapTimer = setTimeout(() => {
+                        if (element.dataset.extinguished !== 'true' && isGameRunning) {
+                            showSingleClickHint(clientX, clientY, hintMessage);
+                        }
+                    }, DOUBLE_CLICK_THRESHOLD_MS + 30);
+                }
+            });
+        }
+
+        function spawnWaterRipple(x, y) {
+            const ripple = document.createElement('div');
+            ripple.className = 'water-ripple';
+            ripple.style.left = x + 'px';
+            ripple.style.top = y + 'px';
+            document.body.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 560);
+        }
+
+        function showSingleClickHint(x, y, text) {
+            const toast = document.createElement('div');
+            toast.className = 'double-click-hint-toast bg-sky-600/95 text-white font-black text-xs sm:text-sm px-3 py-1 rounded-full shadow-lg border-2 border-white whitespace-nowrap';
+            toast.style.left = Math.min(Math.max(x, 110), window.innerWidth - 110) + 'px';
+            toast.style.top = Math.max(y - 28, 70) + 'px';
+            toast.textContent = '💧 ' + text;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 1180);
+        }
+
+        /* =====================================================================
+           3. HIỆU ỨNG TIA NƯỚC PHUN, HƠI NƯỚC & PHÁO HOA
+           ===================================================================== */
+        function shootWaterJet(startX, startY, endX, endY) {
+            const svg = document.getElementById('water-jet-overlay');
+            const ns = 'http://www.w3.org/2000/svg';
+
+            // Đường cong vồng của tia nước
+            const midX = (startX + endX) / 2;
+            const midY = Math.min(startY, endY) - 85;
+            const pathD = `M ${startX} ${startY} Q ${midX} ${midY} ${endX} ${endY}`;
+
+            const outerJet = document.createElementNS(ns, 'path');
+            outerJet.setAttribute('d', pathD);
+            outerJet.setAttribute('fill', 'none');
+            outerJet.setAttribute('stroke', '#38BDF8');
+            outerJet.setAttribute('stroke-width', '16');
+            outerJet.setAttribute('stroke-linecap', 'round');
+            outerJet.setAttribute('opacity', '0.85');
+
+            const innerJet = document.createElementNS(ns, 'path');
+            innerJet.setAttribute('d', pathD);
+            innerJet.setAttribute('fill', 'none');
+            innerJet.setAttribute('stroke', '#E0F2FE');
+            innerJet.setAttribute('stroke-width', '6');
+            innerJet.setAttribute('stroke-linecap', 'round');
+            innerJet.setAttribute('stroke-dasharray', '18 10');
+
+            svg.appendChild(outerJet);
+            svg.appendChild(innerJet);
+
+            // Tạo bọt nước bắn tung tóe tại điểm dập lửa
+            const drops = ['💦', '💧', '🫧', '✨'];
+            for (let i = 0; i < 10; i++) {
+                const spark = document.createElement('div');
+                spark.className = 'firework-spark text-xl sm:text-2xl';
+                spark.textContent = drops[i % drops.length];
+                spark.style.left = endX + 'px';
+                spark.style.top = endY + 'px';
+                const angle = (Math.PI * 2 * i) / 10;
+                const dist = 35 + Math.random() * 45;
+                spark.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                spark.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+                document.body.appendChild(spark);
+                setTimeout(() => spark.remove(), 750);
+            }
+
+            setTimeout(() => {
+                outerJet.remove();
+                innerJet.remove();
+            }, 280);
+        }
+
+        function spawnSteamCloud(x, y) {
+            const steam = document.createElement('div');
+            steam.className = 'steam-cloud text-4xl sm:text-5xl';
+            steam.style.left = x + 'px';
+            steam.style.top = y + 'px';
+            steam.textContent = '☁️';
+            document.body.appendChild(steam);
+            setTimeout(() => steam.remove(), 860);
+        }
+
+        function spawnCelebrationFireworks() {
+            const icons = ['🎆', '🎇', '✨', '⭐', '🌟'];
+            for (let burst = 0; burst < 3; burst++) {
+                setTimeout(() => {
+                    const bx = window.innerWidth * (0.25 + burst * 0.25);
+                    const by = window.innerHeight * 0.35;
+                    for (let i = 0; i < 14; i++) {
+                        const el = document.createElement('div');
+                        el.className = 'firework-spark text-2xl sm:text-3xl';
+                        el.textContent = icons[i % icons.length];
+                        el.style.left = bx + 'px';
+                        el.style.top = by + 'px';
+                        const angle = (Math.PI * 2 * i) / 14;
+                        const dist = 60 + Math.random() * 90;
+                        el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                        el.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+                        document.body.appendChild(el);
+                        setTimeout(() => el.remove(), 920);
+                    }
+                }, burst * 260);
+            }
+        }
+
+        /* =====================================================================
+           4. ĐỒ HỌA SVG NGỌN LỬA & 6 BẠN CHIM / THÚ RỪNG SINH ĐỘNG
+           ===================================================================== */
+        function createFireSvgMarkup() {
+            return `
+                <svg viewBox="0 0 110 130" class="w-full h-full drop-shadow-lg overflow-visible">
+                    <!-- Làn khói xám nhẹ bay lên -->
+                    <circle cx="55" cy="24" r="10" fill="#94A3B8" class="smoke-puff"/>
+                    <circle cx="64" cy="18" r="8" fill="#CBD5E1" class="smoke-puff-delay"/>
+
+                    <!-- Lớp lửa đỏ cam bên ngoài -->
+                    <path d="M55 18 C75 44, 98 62, 92 92 C88 114, 72 124, 55 124 C38 124, 22 114, 18 92 C12 62, 35 44, 55 18 Z"
+                          fill="#EF4444" stroke="#B91C1C" stroke-width="2.5"/>
+
+                    <!-- Lớp lửa cam sáng ở giữa -->
+                    <path class="flame-core" d="M55 38 C70 58, 84 72, 80 95 C77 110, 66 118, 55 118 C44 118, 33 110, 30 95 C26 72, 40 58, 55 38 Z"
+                          fill="#F97316"/>
+
+                    <!-- Lõi lửa vàng rực bên trong -->
+                    <path class="flame-core" d="M55 62 C64 75, 71 84, 68 100 C66 110, 60 115, 55 115 C50 115, 44 110, 42 100 C39 84, 46 75, 55 62 Z"
+                          fill="#FACC15"/>
+                </svg>
+            `;
+        }
+
+        // 6 loài chim và thú rừng toàn thân sinh động cho Vòng 1
+        const FOREST_CRITTERS = [
+            {
+                id: 'bluebird',
+                name: 'Chim Xanh',
+                yPercent: 22,
+                speed: 82,
+                svg: `
+                    <svg viewBox="0 0 100 80" class="w-full h-full drop-shadow-md">
+                        <ellipse cx="48" cy="46" rx="24" ry="18" fill="#38BDF8" stroke="#0284C7" stroke-width="2.5"/>
+                        <circle cx="66" cy="34" r="14" fill="#38BDF8" stroke="#0284C7" stroke-width="2.5"/>
+                        <path d="M24 44 L8 34 L12 52 Z" fill="#0284C7"/>
+                        <path d="M40 42 Q52 24 60 44 Z" fill="#7DD3FC" stroke="#0284C7" stroke-width="2"/>
+                        <polygon points="79,32 92,36 79,40" fill="#F59E0B"/>
+                        <circle cx="70" cy="31" r="3" fill="#0F172A"/>
+                        <circle cx="71" cy="30" r="1" fill="#FFFFFF"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'yellowbird',
+                name: 'Chim Vàng Anh',
+                yPercent: 32,
+                speed: 75,
+                svg: `
+                    <svg viewBox="0 0 100 80" class="w-full h-full drop-shadow-md">
+                        <ellipse cx="48" cy="46" rx="23" ry="17" fill="#FACC15" stroke="#CA8A04" stroke-width="2.5"/>
+                        <circle cx="66" cy="34" r="13.5" fill="#FACC15" stroke="#CA8A04" stroke-width="2.5"/>
+                        <path d="M25 45 L8 36 L12 53 Z" fill="#EAB308"/>
+                        <path d="M38 44 Q50 26 58 45 Z" fill="#FEF08A" stroke="#CA8A04" stroke-width="2"/>
+                        <polygon points="79,32 91,36 79,40" fill="#EA580C"/>
+                        <circle cx="70" cy="31" r="3" fill="#0F172A"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'butterfly',
+                name: 'Bướm Chúa',
+                yPercent: 42,
+                speed: 65,
+                svg: `
+                    <svg viewBox="0 0 100 85" class="w-full h-full drop-shadow-md">
+                        <ellipse cx="34" cy="32" rx="22" ry="16" transform="rotate(-25 34 32)" fill="#FB923C" stroke="#C2410C" stroke-width="2.5"/>
+                        <ellipse cx="66" cy="32" rx="22" ry="16" transform="rotate(25 66 32)" fill="#FB923C" stroke="#C2410C" stroke-width="2.5"/>
+                        <ellipse cx="36" cy="56" rx="17" ry="13" transform="rotate(20 36 56)" fill="#FDBA74" stroke="#C2410C" stroke-width="2.5"/>
+                        <ellipse cx="64" cy="56" rx="17" ry="13" transform="rotate(-20 64 56)" fill="#FDBA74" stroke="#C2410C" stroke-width="2.5"/>
+                        <rect x="47" y="24" width="6" height="40" rx="3" fill="#451A03"/>
+                        <path d="M48 24 Q40 12 34 14 M52 24 Q60 12 66 14" fill="none" stroke="#451A03" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'bee',
+                name: 'Ong Vàng',
+                yPercent: 27,
+                speed: 78,
+                svg: `
+                    <svg viewBox="0 0 100 80" class="w-full h-full drop-shadow-md">
+                        <ellipse cx="44" cy="24" rx="12" ry="16" transform="rotate(-20 44 24)" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2"/>
+                        <ellipse cx="58" cy="24" rx="12" ry="16" transform="rotate(20 58 24)" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2"/>
+                        <ellipse cx="52" cy="48" rx="26" ry="18" fill="#FACC15" stroke="#78350F" stroke-width="2.5"/>
+                        <path d="M42 31 L42 65 M54 30 L54 66 M65 34 L65 62" stroke="#451A03" stroke-width="5"/>
+                        <polygon points="26,48 16,45 26,51" fill="#451A03"/>
+                        <circle cx="70" cy="44" r="3" fill="#0F172A"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'squirrel',
+                name: 'Sóc Nâu',
+                yPercent: 72,
+                speed: 70,
+                svg: `
+                    <svg viewBox="0 0 110 95" class="w-full h-full drop-shadow-md">
+                        <!-- Đuôi xù cong lớn -->
+                        <path d="M35 72 C8 68, 4 28, 32 22 C48 18, 52 38, 42 52 Z" fill="#B45309" stroke="#78350F" stroke-width="2.5"/>
+                        <!-- Thân & Đầu sóc -->
+                        <ellipse cx="56" cy="64" rx="18" ry="20" fill="#D97706" stroke="#78350F" stroke-width="2.5"/>
+                        <circle cx="68" cy="40" r="15" fill="#D97706" stroke="#78350F" stroke-width="2.5"/>
+                        <ellipse cx="62" cy="24" rx="5" ry="9" fill="#B45309" stroke="#78350F" stroke-width="2"/>
+                        <ellipse cx="72" cy="24" rx="5" ry="9" fill="#D97706" stroke="#78350F" stroke-width="2"/>
+                        <circle cx="74" cy="38" r="3" fill="#0F172A"/>
+                        <ellipse cx="52" cy="83" rx="10" ry="5" fill="#92400E"/>
+                        <ellipse cx="68" cy="83" rx="10" ry="5" fill="#92400E"/>
+                    </svg>
+                `
+            },
+            {
+                id: 'rabbit',
+                name: 'Thỏ Trắng',
+                yPercent: 76,
+                speed: 68,
+                svg: `
+                    <svg viewBox="0 0 110 100" class="w-full h-full drop-shadow-md">
+                        <!-- Đuôi bông tròn -->
+                        <circle cx="28" cy="70" r="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+                        <!-- Thân thỏ trắng -->
+                        <ellipse cx="54" cy="68" rx="22" ry="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5"/>
+                        <!-- Tai thỏ dài -->
+                        <ellipse cx="64" cy="22" rx="6" ry="18" transform="rotate(-12 64 22)" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5"/>
+                        <ellipse cx="64" cy="22" rx="3" ry="12" transform="rotate(-12 64 22)" fill="#FBCFE8"/>
+                        <ellipse cx="75" cy="24" rx="6" ry="18" transform="rotate(10 75 24)" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5"/>
+                        <ellipse cx="75" cy="24" rx="3" ry="12" transform="rotate(10 75 24)" fill="#FBCFE8"/>
+                        <!-- Đầu thỏ -->
+                        <circle cx="72" cy="46" r="15" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5"/>
+                        <circle cx="78" cy="44" r="3" fill="#0F172A"/>
+                        <circle cx="86" cy="48" r="3" fill="#F472B6"/>
+                        <ellipse cx="46" cy="85" rx="11" ry="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+                        <ellipse cx="68" cy="85" rx="11" ry="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+                    </svg>
+                `
+            }
+        ];
+
+        /* =====================================================================
+           5. TRẠNG THÁI CHUNG & ĐỒNG HỒ ĐẾM NGƯỢC 6 PHÚT (360 GIÂY)
+           ===================================================================== */
+        const TOTAL_GAME_SECONDS = 360; // 6 phút
+        let remainingSeconds = TOTAL_GAME_SECONDS;
+        let timerInterval = null;
+        let currentRound = 1;
+        let isGameRunning = false;
+
+        // Tiến độ Vòng 1 (25 đốm lửa)
+        const R1_TARGET = 25;
+        let r1Extinguished = 0;
+        let r1SpawnedCount = 0;
+        let activeCritters = [];
+        let critterLoopId = null;
+        let lastCritterTime = 0;
+
+        // Tiến độ Vòng 2 (25 đốm lửa trên cửa sổ & tàn lửa bay lên)
+        const R2_TARGET = 25;
+        let r2Extinguished = 0;
+        let r2FlyingFires = [];
+        let r2LoopId = null;
+        let lastR2Time = 0;
+        let r2SpawnTimer = 0;
+        let r2SkyCritters = [];
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            remainingSeconds = TOTAL_GAME_SECONDS;
+            updateTimerUI();
+
+            timerInterval = setInterval(() => {
+                if (!isGameRunning) return;
+                remainingSeconds--;
+                updateTimerUI();
+
+                if (remainingSeconds <= 30 && remainingSeconds > 0) {
+                    playTickSound();
+                }
+
+                if (remainingSeconds <= 0) {
+                    remainingSeconds = 0;
+                    updateTimerUI();
+                    finishGame(false);
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const display = document.getElementById('timer-display');
+            const box = document.getElementById('timer-box');
+            display.textContent = formatTime(remainingSeconds);
+
+            if (remainingSeconds <= 30) {
+                box.classList.add('timer-urgent');
+            } else {
+                box.classList.remove('timer-urgent');
+            }
+        }
+
+        function updateHeaderUI() {
+            const badge = document.getElementById('round-badge');
+            const title = document.getElementById('round-title');
+            const hint = document.getElementById('round-hint');
+            const progText = document.getElementById('progress-text');
+            const progBar = document.getElementById('progress-bar');
+
+            badge.textContent = `VÒNG ${currentRound}/2`;
+
+            if (currentRound === 1) {
+                title.textContent = 'Dập Tắt Đốm Lửa Khu Rừng';
+                hint.textContent = 'Nhấp đúp chuột trái (2 lần liên tiếp) vào đốm lửa để phun nước dập tắt!';
+                progText.textContent = `${r1Extinguished} / ${R1_TARGET}`;
+                progBar.style.width = `${(r1Extinguished / R1_TARGET) * 100}%`;
+            } else {
+                title.textContent = 'Giải Cứu Biệt Thự Phố Xinh';
+                hint.textContent = 'Nhấp đúp chuột vào các đốm lửa trên cửa sổ & bầu trời, tránh các bạn chim nhé!';
+                progText.textContent = `${r2Extinguished} / ${R2_TARGET}`;
+                progBar.style.width = `${(r2Extinguished / R2_TARGET) * 100}%`;
+            }
+        }
+
+        function triggerGentleScreenShake() {
+            const container = document.getElementById('game-container');
+            container.classList.remove('screen-shake');
+            void container.offsetWidth;
+            container.classList.add('screen-shake');
+        }
+
+        function startGame() {
+            initAudio();
+            playFireSirenIntro();
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-header').classList.remove('hidden');
+
+            isGameRunning = true;
+            currentRound = 1;
+            r1Extinguished = 0;
+            r1SpawnedCount = 0;
+            r2Extinguished = 0;
+
+            startTimer();
+            setupRound1();
+        }
+
+        function resetAndStartGame() {
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('round-complete-modal').classList.add('hidden');
+            cancelAnimationFrame(critterLoopId);
+            cancelAnimationFrame(r2LoopId);
+            startGame();
+        }
+
+        function proceedToRound2() {
+            playFireSirenIntro();
+            document.getElementById('round-complete-modal').classList.add('hidden');
+            isGameRunning = true;
+            currentRound = 2;
+            setupRound2();
+        }
+
+        function finishGame(isWin) {
+            isGameRunning = false;
+            clearInterval(timerInterval);
+            cancelAnimationFrame(critterLoopId);
+            cancelAnimationFrame(r2LoopId);
+
+            const endScreen = document.getElementById('end-screen');
+            const endTitle = document.getElementById('end-title');
+            const endSubtitle = document.getElementById('end-subtitle');
+            const endScore = document.getElementById('end-score');
+            const endTime = document.getElementById('end-time');
+
+            const totalDone = r1Extinguished + r2Extinguished;
+            const totalGoal = R1_TARGET + R2_TARGET;
+            const elapsedSec = TOTAL_GAME_SECONDS - remainingSeconds;
+
+            endScore.textContent = `${totalDone} / ${totalGoal}`;
+            endTime.textContent = formatTime(elapsedSec);
+
+            if (isWin) {
+                playVictoryFanfare();
+                spawnCelebrationFireworks();
+                endTitle.textContent = 'CHIẾN SĨ CỨU HỎA NHÍ TÀI BA!';
+                endTitle.className = 'text-2xl sm:text-3xl font-black text-red-600 mb-2';
+                endSubtitle.textContent = `Bé đã nhấp đúp chuột siêu giỏi và dập tắt toàn bộ ${totalGoal} đốm lửa!`;
+            } else {
+                playCritterChirpSound();
+                endTitle.textContent = 'HẾT GIỜ RỒI BÉ ƠI!';
+                endTitle.className = 'text-2xl sm:text-3xl font-black text-sky-600 mb-2';
+                endSubtitle.textContent = 'Bé đã rất dũng cảm! Cùng chơi lại để nhận Huy hiệu vàng nhé!';
+            }
+
+            endScreen.classList.remove('hidden');
+        }
+
+        /* =====================================================================
+           6. LOGIC VÒNG 1: DẬP TẮT 25 ĐỐM LỬA KHU RỪNG + 6 CHIM/THÚ BAY NGANG
+           ===================================================================== */
+        // 25 tọa độ phân bố tự nhiên trên bãi cỏ, gốc cây và bụi rậm (tránh góc trái dưới có xe cứu hỏa)
+        const R1_FIRE_SPOTS = [
+            { x: 26, y: 60 }, { x: 38, y: 55 }, { x: 52, y: 52 }, { x: 74, y: 58 },
+            { x: 32, y: 72 }, { x: 45, y: 68 }, { x: 65, y: 68 }, { x: 82, y: 72 },
+            { x: 36, y: 83 }, { x: 50, y: 78 }, { x: 72, y: 82 }, { x: 86, y: 63 },
+            { x: 22, y: 54 }, { x: 43, y: 62 }, { x: 60, y: 57 }, { x: 78, y: 51 },
+            { x: 28, y: 66 }, { x: 56, y: 84 }, { x: 68, y: 75 }, { x: 84, y: 81 },
+            { x: 34, y: 51 }, { x: 48, y: 60 }, { x: 63, y: 63 }, { x: 76, y: 67 },
+            { x: 42, y: 77 }
+        ];
+
+        const FLOWER_EMOJIS = ['🌼', '🌻', '🌸', '🌺', '🌷'];
+
+        function setupRound1() {
+            document.getElementById('round1-view').classList.remove('hidden');
+            document.getElementById('round2-view').classList.add('hidden');
+            updateHeaderUI();
+
+            const firesLayer = document.getElementById('r1-fires-layer');
+            const flowersLayer = document.getElementById('r1-flowers-layer');
+            const crittersLayer = document.getElementById('r1-critters-layer');
+
+            firesLayer.innerHTML = '';
+            flowersLayer.innerHTML = '';
+            crittersLayer.innerHTML = '';
+
+            r1Extinguished = 0;
+            r1SpawnedCount = 0;
+
+            // Hiển thị sẵn 4 đốm lửa đầu tiên
+            for (let i = 0; i < 4; i++) {
+                spawnNextR1Fire();
+            }
+
+            // Khởi tạo 6 bạn chim & thú rừng thỉnh thoảng bay/chạy ngang qua
+            setupRound1Critters();
+        }
+
+        function spawnNextR1Fire() {
+            if (r1SpawnedCount >= R1_TARGET) return;
+
+            const spot = R1_FIRE_SPOTS[r1SpawnedCount];
+            r1SpawnedCount++;
+
+            const firesLayer = document.getElementById('r1-fires-layer');
+            const fireEl = document.createElement('div');
+            fireEl.className = 'fire-target absolute w-16 h-20 sm:w-20 sm:h-24 flex items-center justify-center';
+            fireEl.style.left = spot.x + '%';
+            fireEl.style.top = spot.y + '%';
+            fireEl.style.transform = 'translate(-50%, -50%)';
+            fireEl.innerHTML = createFireSvgMarkup();
+
+            attachSmartDoubleClick(fireEl, (clickX, clickY) => {
+                fireEl.dataset.extinguished = 'true';
+                playWaterExtinguishSound();
+
+                // Lấy vị trí đầu vòi rồng của xe cứu hỏa Vòng 1 ở góc dưới bên trái
+                const truckRect = document.getElementById('r1-fire-truck-unit').getBoundingClientRect();
+                const nozzleX = truckRect.left + truckRect.width * 0.44;
+                const nozzleY = truckRect.top + truckRect.height * 0.16;
+
+                const rect = fireEl.getBoundingClientRect();
+                const targetX = rect.left + rect.width / 2;
+                const targetY = rect.top + rect.height / 2;
+
+                // Xe cứu hỏa phun tia nước vòi rồng bay tới dập tắt đốm lửa
+                shootWaterJet(nozzleX, nozzleY, targetX, targetY);
+                spawnSteamCloud(targetX, targetY);
+
+                // Nở mầm hoa tươi tại chỗ lửa vừa tắt
+                const flower = document.createElement('div');
+                flower.className = 'bloomed-flower absolute text-3xl sm:text-4xl drop-shadow-md';
+                flower.style.left = spot.x + '%';
+                flower.style.top = (spot.y + 2) + '%';
+                flower.textContent = FLOWER_EMOJIS[r1Extinguished % FLOWER_EMOJIS.length];
+                document.getElementById('r1-flowers-layer').appendChild(flower);
+
+                fireEl.remove();
+                r1Extinguished++;
+                updateHeaderUI();
+
+                if (r1Extinguished >= R1_TARGET) {
+                    isGameRunning = false;
+                    cancelAnimationFrame(critterLoopId);
+                    playVictoryFanfare();
+                    spawnCelebrationFireworks();
+                    setTimeout(() => {
+                        document.getElementById('round-complete-modal').classList.remove('hidden');
+                    }, 550);
+                } else {
+                    // Gọi đốm lửa tiếp theo xuất hiện
+                    setTimeout(spawnNextR1Fire, 220);
+                }
+            });
+
+            firesLayer.appendChild(fireEl);
+        }
+
+        function setupRound1Critters() {
+            const crittersLayer = document.getElementById('r1-critters-layer');
+            crittersLayer.innerHTML = '';
+            activeCritters = [];
+
+            FOREST_CRITTERS.forEach((data, idx) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'absolute pointer-events-auto cursor-pointer flex flex-col items-center';
+                wrapper.style.top = data.yPercent + '%';
+                wrapper.style.width = '84px';
+                wrapper.style.height = '76px';
+
+                // Bong bóng thoại khi bị nhấp đúp nhầm
+                const speech = document.createElement('div');
+                speech.className = 'hidden bg-white/95 text-amber-800 font-black text-xs px-2.5 py-1 rounded-full border-2 border-amber-400 shadow-md mb-1 whitespace-nowrap';
+                speech.textContent = 'Chíp! Đừng phun nước vào tớ nhé!';
+
+                const body = document.createElement('div');
+                body.className = 'w-16 h-14 sm:w-20 sm:h-16 transition-transform';
+                body.innerHTML = data.svg;
+
+                wrapper.appendChild(speech);
+                wrapper.appendChild(body);
+
+                const direction = idx % 2 === 0 ? 1 : -1; // Đi từ trái sang phải hoặc phải sang trái
+                if (direction === -1) {
+                    body.style.transform = 'scaleX(-1)';
+                }
+
+                const startOffset = idx * 320;
+                const state = {
+                    el: wrapper,
+                    x: direction === 1 ? -120 - startOffset : window.innerWidth + 120 + startOffset,
+                    dir: direction,
+                    speed: data.speed
+                };
+                // Nếu học sinh nhấp đúp nhầm vào bạn chim/thú -> rung nhẹ nhắc nhở, không trừ điểm
+                attachSmartDoubleClick(wrapper, () => {
+                    playCritterChirpSound();
+                    triggerGentleScreenShake();
+                    speech.classList.remove('hidden');
+                    body.classList.remove('critter-jump');
+                    void body.offsetWidth;
+                    body.classList.add('critter-jump');
+
+                    setTimeout(() => {
+                        speech.classList.add('hidden');
+                    }, 1600);
+                }, 'Bạn thú đấy, đừng phun nước nhé!');
+
+                crittersLayer.appendChild(wrapper);
+                activeCritters.push(state);
+            });
+
+            lastCritterTime = performance.now();
+            cancelAnimationFrame(critterLoopId);
+            critterLoopId = requestAnimationFrame(updateCrittersLoop);
+        }
+
+        function updateCrittersLoop(now) {
+            const dt = (now - lastCritterTime) / 1000;
+            lastCritterTime = now;
+
+            if (isGameRunning && currentRound === 1) {
+                const screenW = window.innerWidth;
+                activeCritters.forEach(c => {
+                    c.x += c.dir * c.speed * dt;
+
+                    if (c.dir === 1 && c.x > screenW + 140) {
+                        c.x = -140 - Math.random() * 250;
+                    } else if (c.dir === -1 && c.x < -140) {
+                        c.x = screenW + 140 + Math.random() * 250;
+                    }
+
+                    c.el.style.left = c.x + 'px';
+                });
+            }
+
+            critterLoopId = requestAnimationFrame(updateCrittersLoop);
+        }
+
+        /* =====================================================================
+           7. LOGIC VÒNG 2: GIẢI CỨU BIỆT THỰ PHỐ XINH (25 ĐỐM LỬA CỬA SỔ & BAY LÊN + CHIM/BƯỚM/ONG)
+           ===================================================================== */
+        // Tọa độ các cửa sổ & ban công của ngôi biệt thự để đốm lửa xuất hiện tự nhiên rồi bay lơ lửng
+        const R2_WINDOW_SPAWNS = [
+            { x: 39, y: 45 }, // Cửa sổ trái tầng 2
+            { x: 61, y: 45 }, // Cửa sổ phải tầng 2
+            { x: 50, y: 46 }, // Cửa ban công giữa tầng 2
+            { x: 50, y: 31 }, // Cửa sổ tròn áp mái
+            { x: 39, y: 65 }, // Cửa sổ lớn trái tầng 1
+            { x: 61, y: 65 }, // Cửa sổ lớn phải tầng 1
+            { x: 32, y: 58 }, // Hàng rào vườn trái
+            { x: 68, y: 58 }  // Hàng rào vườn phải
+        ];
+        let r2WindowCycleIdx = 0;
+
+        function setupRound2() {
+            document.getElementById('round1-view').classList.add('hidden');
+            document.getElementById('round2-view').classList.remove('hidden');
+            updateHeaderUI();
+
+            const layer = document.getElementById('r2-fires-layer');
+            layer.innerHTML = '';
+            r2Extinguished = 0;
+            r2FlyingFires = [];
+            r2SpawnTimer = 0;
+            r2WindowCycleIdx = 0;
+
+            // Thả ngay 4 đốm lửa ban đầu tại các cửa sổ của ngôi nhà
+            spawnR2FlyingFire(45);
+            spawnR2FlyingFire(65);
+            spawnR2FlyingFire(46);
+            spawnR2FlyingFire(65);
+
+            // Khởi tạo các bạn chim, bướm, ong bay lơ lửng trên bầu trời Vòng 2
+            setupRound2SkyCritters();
+
+            lastR2Time = performance.now();
+            cancelAnimationFrame(r2LoopId);
+            r2LoopId = requestAnimationFrame(updateRound2Loop);
+        }
+
+        function setupRound2SkyCritters() {
+            const layer = document.getElementById('r2-critters-layer');
+            layer.innerHTML = '';
+            r2SkyCritters = [];
+
+            // Lấy 4 bạn chim, bướm, ong bay trên bầu trời Vòng 2
+            const skyCritterConfigs = [
+                { ...FOREST_CRITTERS[0], yPercent: 18, speed: 76 }, // Chim Xanh
+                { ...FOREST_CRITTERS[1], yPercent: 26, speed: 68 }, // Chim Vàng Anh
+                { ...FOREST_CRITTERS[2], yPercent: 34, speed: 58 }, // Bướm Chúa
+                { ...FOREST_CRITTERS[3], yPercent: 22, speed: 72 }  // Ong Vàng
+            ];
+
+            skyCritterConfigs.forEach((data, idx) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'absolute pointer-events-auto cursor-pointer flex flex-col items-center';
+                wrapper.style.top = data.yPercent + '%';
+                wrapper.style.width = '80px';
+                wrapper.style.height = '72px';
+
+                const speech = document.createElement('div');
+                speech.className = 'hidden bg-white/95 text-amber-800 font-black text-xs px-2.5 py-1 rounded-full border-2 border-amber-400 shadow-md mb-1 whitespace-nowrap';
+                speech.textContent = 'Chíp! Đừng phun nước vào tớ nhé!';
+
+                const body = document.createElement('div');
+                body.className = 'w-14 h-12 sm:w-18 sm:h-15 transition-transform';
+                body.innerHTML = data.svg;
+
+                wrapper.appendChild(speech);
+                wrapper.appendChild(body);
+
+                const direction = idx % 2 === 0 ? 1 : -1;
+                if (direction === -1) {
+                    body.style.transform = 'scaleX(-1)';
+                }
+
+                const startOffset = idx * 340;
+                const state = {
+                    el: wrapper,
+                    x: direction === 1 ? -120 - startOffset : window.innerWidth + 120 + startOffset,
+                    baseY: data.yPercent,
+                    phase: idx * 1.4,
+                    dir: direction,
+                    speed: data.speed
+                };
+
+                attachSmartDoubleClick(wrapper, () => {
+                    playCritterChirpSound();
+                    triggerGentleScreenShake();
+                    speech.classList.remove('hidden');
+                    body.classList.remove('critter-jump');
+                    void body.offsetWidth;
+                    body.classList.add('critter-jump');
+
+                    setTimeout(() => {
+                        speech.classList.add('hidden');
+                    }, 1600);
+                }, 'Bạn chim/ong đấy, đừng phun nước nhé!');
+
+                layer.appendChild(wrapper);
+                r2SkyCritters.push(state);
+            });
+        }
+
+        function spawnR2FlyingFire(customStartYPercent = null) {
+            if (!isGameRunning || currentRound !== 2) return;
+            // Giữ tối đa 4 đốm lửa cùng lúc trên màn hình để bé lớp 1 dễ quan sát
+            if (r2FlyingFires.length >= 4) return;
+            if (r2Extinguished + r2FlyingFires.length > R2_TARGET + 2) return;
+
+            const layer = document.getElementById('r2-fires-layer');
+            const fireEl = document.createElement('div');
+            fireEl.className = 'fire-target absolute w-16 h-20 sm:w-20 sm:h-24 flex items-center justify-center';
+
+            // Chọn vị trí xuất hiện quanh các cửa sổ ngôi nhà phố
+            const winPos = R2_WINDOW_SPAWNS[r2WindowCycleIdx % R2_WINDOW_SPAWNS.length];
+            r2WindowCycleIdx++;
+
+            const startXPercent = winPos.x + (Math.random() - 0.5) * 4;
+            const startYPercent = customStartYPercent !== null ? customStartYPercent : winPos.y;
+
+            const fireObj = {
+                el: fireEl,
+                xPercent: startXPercent,
+                yPercent: startYPercent,
+                swayPhase: Math.random() * Math.PI * 2,
+                speedY: 4.5 + Math.random() * 1.5, // Bay lên chậm vừa sức lớp 1
+                extinguished: false
+            };
+
+            fireEl.style.left = fireObj.xPercent + '%';
+            fireEl.style.top = fireObj.yPercent + '%';
+            fireEl.style.transform = 'translate(-50%, -50%)';
+            fireEl.innerHTML = createFireSvgMarkup();
+
+            attachSmartDoubleClick(fireEl, () => {
+                if (fireObj.extinguished) return;
+                fireObj.extinguished = true;
+                fireEl.dataset.extinguished = 'true';
+
+                playWaterExtinguishSound();
+
+                // Lấy vị trí đầu vòi rồng của xe cứu hỏa ở góc dưới bên trái
+                const truckRect = document.getElementById('fire-truck-unit').getBoundingClientRect();
+                const nozzleX = truckRect.left + truckRect.width * 0.44;
+                const nozzleY = truckRect.top + truckRect.height * 0.16;
+
+                const fireRect = fireEl.getBoundingClientRect();
+                const targetX = fireRect.left + fireRect.width / 2;
+                const targetY = fireRect.top + fireRect.height / 2;
+
+                shootWaterJet(nozzleX, nozzleY, targetX, targetY);
+                spawnSteamCloud(targetX, targetY);
+
+                fireEl.remove();
+                r2FlyingFires = r2FlyingFires.filter(f => f !== fireObj);
+
+                r2Extinguished++;
+                updateHeaderUI();
+
+                if (r2Extinguished >= R2_TARGET) {
+                    setTimeout(() => finishGame(true), 500);
+                } else {
+                    setTimeout(() => spawnR2FlyingFire(), 350);
+                }
+            });
+
+            layer.appendChild(fireEl);
+            r2FlyingFires.push(fireObj);
+        }
+
+        function updateRound2Loop(now) {
+            const dt = (now - lastR2Time) / 1000;
+            lastR2Time = now;
+
+            if (isGameRunning && currentRound === 2) {
+                // Cập nhật chuyển động bay lơ lửng của các bạn chim, bướm, ong trên bầu trời
+                const screenW = window.innerWidth;
+                r2SkyCritters.forEach(c => {
+                    c.x += c.dir * c.speed * dt;
+                    c.phase += dt * 2.4;
+
+                    if (c.dir === 1 && c.x > screenW + 140) {
+                        c.x = -140 - Math.random() * 200;
+                    } else if (c.dir === -1 && c.x < -140) {
+                        c.x = screenW + 140 + Math.random() * 200;
+                    }
+
+                    c.el.style.left = c.x + 'px';
+                    c.el.style.top = (c.baseY + Math.sin(c.phase) * 1.8) + '%';
+                });
+
+                r2SpawnTimer += dt;
+                if (r2SpawnTimer >= 1.6 && r2FlyingFires.length < 4 && r2Extinguished < R2_TARGET) {
+                    r2SpawnTimer = 0;
+                    spawnR2FlyingFire();
+                }
+
+                for (let i = r2FlyingFires.length - 1; i >= 0; i--) {
+                    const f = r2FlyingFires[i];
+                    if (f.extinguished) continue;
+
+                    f.yPercent -= f.speedY * dt;
+                    f.swayPhase += dt * 2.2;
+                    const currentX = f.xPercent + Math.sin(f.swayPhase) * 2.2;
+
+                    f.el.style.left = currentX + '%';
+                    f.el.style.top = f.yPercent + '%';
+
+                    // Nếu đốm lửa bay hết lên đỉnh màn hình mà bé chưa kịp nhấp đúp -> gọi đốm lửa mới để luôn đủ 25 mục tiêu
+                    if (f.yPercent < 8) {
+                        f.el.remove();
+                        r2FlyingFires.splice(i, 1);
+                        if (r2Extinguished < R2_TARGET) {
+                            spawnR2FlyingFire();
+                        }
+                    }
+                }
+            }
+
+            r2LoopId = requestAnimationFrame(updateRound2Loop);
+        }
+    </script>
+</body>
+</html>
