@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xưởng quà Noel</title>
+<style>
+:root{font:18px/1.35 system-ui,sans-serif;color:#fff5db;background:#101534;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 14%,#49408a,transparent 64%),linear-gradient(#101534 25%,#292560 75%,#373c79)}
+main{position:relative;max-width:1320px;margin:auto;padding:12px clamp(10px,3vw,30px) 20px;text-align:center}
+header,.stats{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header{margin-bottom:8px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(20px,4vw,34px);text-align:left;color:#ffe49e;letter-spacing:-.025em}
+h2{font-size:clamp(23px,4vw,34px);color:#fff4d6;line-height:1.1;text-shadow:0 3px 12px #101534}
+button{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:999px;padding:8px 16px;background:#ffd978;color:#312044;box-shadow:0 4px 0 #b77547}
+button:hover{background:#ffe9a8}
+button:focus-visible{outline:3px solid white;outline-offset:4px}
+#sound{font-size:clamp(12px,2vw,15px);white-space:nowrap;background:#29245c;color:#fff1cf;box-shadow:0 0 0 1px #7c6db0}
+.hero{font-size:clamp(86px,16vw,145px);line-height:1.2;filter:drop-shadow(0 12px 24px #f5c56466)}
+#welcome,#result{width:min(100%,650px);margin:clamp(20px,7vh,68px) auto 0;padding:clamp(17px,4vw,38px);
+background:linear-gradient(155deg,#322960,#17193b);border:2px solid #e2ad64;
+border-radius:28px;box-shadow:0 14px 45px #120d36a0,inset 0 0 0 5px #ffdb8c14}
+#welcome p,#result p{margin:10px 0}
+#welcome button,#result button,#next{margin:14px 0 4px}
+.stats{font-weight:800;font-variant-numeric:tabular-nums;font-size:clamp(13px,2.5vw,18px);color:#fff0c6}
+progress{display:block;width:100%;height:8px;margin:5px 0 9px;border:0;border-radius:99px;overflow:hidden;background:#514788;accent-color:#ffcf70}
+progress::-webkit-progress-bar{background:#514788}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#ff9b7a,#ffe287)}
+progress::-moz-progress-bar{background:linear-gradient(90deg,#ff9b7a,#ffe287)}
+#hint{min-height:2.65em;display:grid;place-items:center;font-size:clamp(14px,2.3vw,18px);color:#ffecba;font-weight:750}
+#scenery{position:fixed;inset:auto 0 0;width:100%;height:min(76vh,680px);pointer-events:none}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.snow span{position:absolute;top:-25px;color:#fff7e0;opacity:.54;text-shadow:0 0 7px white;animation:fall linear infinite}
+#shop{position:relative;max-width:800px;margin:auto;padding:0 clamp(0px,7vw,82px) 16px}
+#sleigh-scene{position:relative;width:min(100%,730px);aspect-ratio:4/1;margin:8px auto 0}
+#sleigh-art{width:100%;height:100%;display:block}
+#cargo{position:absolute;left:3.9%;top:23%;width:32%;height:43%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(3,1fr);align-items:center;justify-items:center;font-size:clamp(11px,3vw,24px);line-height:1}
+#loaded{font-size:14px;font-weight:800;text-shadow:0 2px 5px #19153b;margin:4px 0 0}
+.flying-gift{position:fixed;z-index:6;pointer-events:none;line-height:1;filter:drop-shadow(0 2px 5px #120e36)}
+.cargo-item{width:100%;text-align:center}
+.cargo-item.arrived{animation:pop .25s ease}
+#presents{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(9px,2vw,18px);max-width:610px;margin:auto;padding:4px 8px 0}
+.gift,.piece,.slot{display:grid;place-items:center;min-width:0;padding:0;user-select:none}
+.gift{position:relative;isolation:isolate;height:clamp(42px,10vh,70px);border-radius:0;background:none;box-shadow:none;transition:transform .16s}
+.gift:not(.done):hover{transform:translateY(-4px) rotate(3deg);background:none}
+.gift:not(.done)::before{content:"";position:absolute;z-index:-1;inset:20% 7% 3%;border-radius:7px;background:linear-gradient(90deg,transparent 41%,var(--ribbon) 41% 57%,transparent 57%),linear-gradient(var(--box-light) 24%,var(--box) 25%);box-shadow:0 7px 9px #16102a80,inset 0 -7px #40214440}
+.gift:not(.done)::after{content:"";position:absolute;top:0;width:34%;height:28%;background:var(--ribbon);clip-path:polygon(0 10%,27% 0,50% 43%,74% 0,100% 10%,96% 76%,56% 61%,68% 100%,50% 83%,33% 100%,43% 61%,4% 76%)}
+.gift{--box:#ce315f;--box-light:#ff6989;--ribbon:#ffe093}
+.gift:nth-child(4n+2){--box:#137e7c;--box-light:#2fc3ac;--ribbon:#baffea}
+.gift:nth-child(4n+3){--box:#7547ae;--box-light:#a077ea;--ribbon:#ffd490}
+.gift:nth-child(4n+4){--box:#b95725;--box-light:#ff9e54;--ribbon:#fff2b0}
+.gift.done{font-size:clamp(21px,4vw,37px);background:transparent;box-shadow:none;animation:pop .32s ease}
+.gift.done:empty{visibility:hidden;pointer-events:none;animation:none}
+#decorate{display:grid;grid-template-columns:minmax(0,2.55fr) minmax(0,1fr);align-items:center;gap:clamp(5px,2vw,24px);margin:auto}
+#ornament-panel{padding:clamp(6px,1.6vw,16px);border:2px solid #dba56a;border-radius:18px;background:linear-gradient(145deg,#683853,#32234b);box-shadow:0 8px 14px #16102a66}
+#tree{position:relative;width:min(100%,max(530px,calc((100dvh - 166px) * 1.43)));aspect-ratio:10/7;margin:auto}
+#fir{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.slot{position:absolute;translate:-50% -50%;width:7.5%;aspect-ratio:1;border-radius:50%;background:#042e31a6;outline:1px dashed #cdf9baaa;outline-offset:2px;font-size:clamp(16px,3.6vw,31px);container-type:inline-size}
+.slot span{font-size:76cqw;filter:grayscale(1) brightness(1.22);opacity:.7}
+.slot.over{outline:3px solid #ffe490;background:#436a44}
+.slot.full{outline:none;background:radial-gradient(#fff6aa94,transparent 73%)}
+.slot.full span{filter:none;opacity:1;animation:pop .32s ease}
+.tray-label{font-size:14px;font-weight:850;color:#ffe5a2;margin:0 0 3px;text-shadow:0 2px 6px #271943}
+#tray{display:grid;max-width:780px;margin:auto;gap:4px;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;border-radius:20px 20px 32px 32px;background:linear-gradient(#c4824a,#743b49);box-shadow:0 4px 0 #4d2b44,inset 0 2px #ffce88,inset 0 -4px #9b574c}
+.piece{height:clamp(28px,7vh,63px);border-radius:10px;font-size:clamp(13px,3.5vw,38px);background:#3e25475c;box-shadow:none;cursor:grab;touch-action:none}
+.piece:hover{background:#633252}
+.piece.dragged{opacity:.27}
+.piece.used{visibility:hidden}
+.ghost{position:fixed;z-index:5;pointer-events:none;font-size:38px;transform:translate(-50%,-50%);filter:drop-shadow(0 3px 3px #0005)}
+.back{animation:back .3s ease}
+@keyframes fall{to{transform:translate(35px,105vh)}}
+@keyframes pop{50%{scale:1.17}}
+@keyframes back{35%{transform:translateX(-5px)}70%{transform:translateX(5px)}}
+@media(max-width:500px){#shop{padding-inline:0}#decorate{grid-template-columns:minmax(0,2.1fr) minmax(0,1fr)}#tray{gap:2px;padding:2px}.tray-label{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="scenery" width="1400" height="640" aria-hidden="true"></canvas>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<main>
+  <header><h1>🎄 Xưởng quà Noel</h1><button id="sound" type="button" aria-pressed="true">🔊 Âm thanh</button></header>
+  <section class="panel" id="welcome">
+    <div class="hero" aria-hidden="true">🎅 🎄</div>
+    <h2>Giúp Ông già Noel chuẩn bị quà!</h2>
+    <p>Mở 20 hộp quà, rồi treo 20 món lên cây thông.</p>
+    <p>Em có <strong>5 phút</strong> cho cả hai vòng.</p>
+    <button id="start" type="button">Bắt đầu chơi</button>
+  </section>
+  <section class="panel" id="game" hidden>
+    <div class="stats">
+      <span>⭐ Điểm <span id="score">0</span>/40</span>
+      <span>Hoàn thành <span id="count">0</span>/20</span>
+      <span role="timer">⏱ <span id="time">5:00</span></span>
+    </div>
+    <progress id="progress" value="0" max="20" aria-label="Tiến độ vòng chơi"></progress>
+    <h2 id="round"></h2>
+    <p id="hint" role="status"></p>
+    <div id="shop">
+      <div id="presents"></div>
+      <div id="sleigh-scene" aria-hidden="true">
+        <canvas id="sleigh-art" width="960" height="240"></canvas>
+        <div id="cargo"></div>
+      </div>
+      <p id="loaded">Quà trên xe 0/20</p>
+    </div>
+    <div id="decorate" hidden>
+      <div id="tree" role="group" aria-label="Vị trí trên cây thông"><canvas id="fir" width="600" height="420" aria-hidden="true"></canvas></div>
+      <aside id="ornament-panel">
+        <p class="tray-label">Khay đồ trang trí</p>
+        <div id="tray" role="group" aria-label="Đồ trang trí để kéo"></div>
+      </aside>
+    </div>
+    <button id="next" type="button" hidden>🎄 Sang vòng 2</button>
+  </section>
+  <section class="panel" id="result" hidden>
+    <div class="hero" id="medal" aria-hidden="true"></div>
+    <h2 id="congrats"></h2>
+    <p id="summary"></p>
+    <button id="replay" type="button">Chơi lại</button>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const items = [
+  ["⭐","Ngôi sao"], ["🔴","Quả châu đỏ"], ["🔔","Chuông vàng"],
+  ["⛄","Người tuyết"], ["🍬","Kẹo Noel"], ["🎁","Hộp quà"]
+];
+const total = 20;
+const ornamentPositions = [
+  [255,150],[300,130],[345,150],
+  [222,210],[274,200],[326,200],[378,210],
+  [178,278],[227,271],[276,266],[325,266],[374,271],[423,278],
+  [153,337],[202,336],[251,332],[300,330],[349,332],[398,336],[447,337]
+];
+const directions = "Nhấn giữ chuột trái, kéo món đồ đến hình giống nó rồi thả.";
+let phase = 0, opened = 0, placed = 0, deadline, timer, drag = null;
+let audio, muted = false;
+let delivered = 0;
+let animations = new AbortController();
+
+function resetTransfers() {
+  animations.abort();
+  animations = new AbortController();
+  document.querySelectorAll(".flying-gift").forEach(item => item.remove());
+}
+
+function enableAudio() {
+  if (muted) return;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  audio = audio || new Audio();
+  if (audio.state === "suspended") audio.resume().catch(() => {});
+}
+function play(notes) {
+  if (muted || !audio || audio.state !== "running") return;
+  notes.forEach((freq, i) => {
+    const at = audio.currentTime + i * .105;
+    const tone = audio.createOscillator(), volume = audio.createGain();
+    tone.type = "sine";
+    tone.frequency.value = freq;
+    volume.gain.setValueAtTime(.0001, at);
+    volume.gain.exponentialRampToValueAtTime(.15, at + .025);
+    volume.gain.exponentialRampToValueAtTime(.0001, at + .19);
+    tone.connect(volume).connect(audio.destination);
+    tone.start(at);
+    tone.stop(at + .20);
+  });
+}
+function updateScore() {
+  $("score").textContent = opened + placed;
+  $("count").textContent = phase === 2 ? placed : opened;
+  $("progress").value = Number($("count").textContent);
+}
+function tick() {
+  if (!phase) return false;
+  const remaining = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+  $("time").textContent = Math.floor(remaining / 60) + ":" + String(remaining % 60).padStart(2, "0");
+  if (remaining === 0) finish(false);
+  return remaining > 0;
+}
+function start() {
+  enableAudio();
+  clearInterval(timer);
+  phase = 1;
+  opened = placed = delivered = 0;
+  resetTransfers();
+  $("loaded").textContent = "Quà trên xe 0/20";
+  $("cargo").replaceChildren(...Array.from({length: total}, (_, i) => {
+    const spot = document.createElement("span");
+    spot.className = "cargo-item";
+    spot.style.gridRow = 3 - Math.floor(i / 7);
+    spot.style.gridColumn = 1 + i % 7;
+    return spot;
+  }));
+  deadline = performance.now() + 300000;
+  $("welcome").hidden = $("result").hidden = $("decorate").hidden = $("next").hidden = true;
+  $("game").hidden = $("shop").hidden = false;
+  $("round").textContent = "Vòng 1 · Mở quà Noel";
+  $("hint").textContent = "Nhấp đúp chuột trái vào từng hộp quà nhé!";
+  $("presents").replaceChildren();
+  for (let i = 0; i < total; i++) {
+    const gift = document.createElement("button");
+    gift.type = "button";
+    gift.className = "gift";
+    gift.textContent = "";
+    gift.setAttribute("aria-label", "Hộp quà " + (i + 1));
+    gift.addEventListener("click", event => {
+      if (event.detail === 1 && !gift.classList.contains("done") && tick()) {
+        $("hint").textContent = "Nhấp đúp nhanh 2 lần nhé!";
+      }
+    });
+    gift.addEventListener("dblclick", event => {
+      if (event.button !== 0 || phase !== 1 || gift.classList.contains("done") || !tick()) return;
+      const [icon, name] = items[i % items.length];
+      gift.textContent = "✨";
+      gift.classList.add("done");
+      gift.setAttribute("aria-label", "Đã mở: " + name);
+      opened++;
+      updateScore();
+      play([660, 880]);
+      $("hint").textContent = opened === total ? "Em đã mở đủ 20 hộp quà. Quà đang lên xe!" : "Tuyệt! Em tìm được " + name.toLowerCase() + ".";
+      sendGift(gift, icon, name, $("cargo").children[opened - 1], animations.signal);
+    });
+    $("presents").append(gift);
+  }
+  updateScore();
+  tick();
+  timer = setInterval(tick, 200);
+}
+async function sendGift(gift, icon, name, spot, signal) {
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reducedMotion && typeof gift.animate === "function") {
+    const flash = gift.animate(
+      [{opacity:1,scale:1},{opacity:.25,scale:.84},{opacity:1,scale:1.12},{opacity:0}],
+      {duration:230}
+    );
+    signal.addEventListener("abort", () => flash.cancel(), {once:true});
+    await flash.finished.catch(() => {});
+  }
+  if (signal.aborted) return;
+  gift.textContent = icon;
+
+  if (!reducedMotion && typeof gift.animate === "function") {
+    const source = gift.getBoundingClientRect();
+    const destination = spot.getBoundingClientRect();
+    const flyer = document.createElement("span");
+    flyer.className = "flying-gift";
+    flyer.setAttribute("aria-hidden","true");
+    flyer.textContent = icon;
+    flyer.style.left = source.left + source.width / 2 + "px";
+    flyer.style.top = source.top + source.height / 2 + "px";
+    flyer.style.fontSize = getComputedStyle(gift).fontSize;
+    document.body.append(flyer);
+    gift.textContent = "";
+    const dx = destination.left + destination.width / 2 - source.left - source.width / 2;
+    const dy = destination.top + destination.height / 2 - source.top - source.height / 2;
+    const flight = flyer.animate([
+      {transform:"translate(-50%,-50%)"},
+      {transform:"translate(-50%,-50%) translate(" + dx * .45 + "px," + (dy * .42 - 38) + "px) rotate(-9deg)",offset:.5},
+      {transform:"translate(-50%,-50%) translate(" + dx + "px," + dy + "px) scale(.84)"}
+    ], {duration:600,easing:"ease-in-out",fill:"forwards"});
+    signal.addEventListener("abort", () => flight.cancel(), {once:true});
+    await flight.finished.catch(() => {});
+    flyer.remove();
+  }
+  if (signal.aborted) return;
+  gift.textContent = "";
+  spot.textContent = icon;
+  spot.setAttribute("title",name);
+  spot.classList.add("arrived");
+  delivered++;
+  $("loaded").textContent = "Quà trên xe " + delivered + "/20";
+  if (delivered === total) {
+    $("hint").textContent = "Đủ 20 món quà trên xe! Em có thể sang vòng 2.";
+    $("next").hidden = false;
+  }
+}
+function shuffle(values) {
+  const result = [...values];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+function decorate() {
+  if (phase !== 1 || delivered !== total || !tick()) return;
+  phase = 2;
+  $("shop").hidden = $("next").hidden = true;
+  $("decorate").hidden = false;
+  $("round").textContent = "Vòng 2 · Trang trí cây thông";
+  $("hint").textContent = directions;
+  $("tree").querySelectorAll(".slot").forEach(slot => slot.remove());
+  $("tray").replaceChildren();
+  const types = Array.from({length: total}, (_, i) => i % items.length);
+  shuffle(types).forEach((type, index) => {
+    const [icon, name] = items[type];
+    const slot = document.createElement("div");
+    slot.className = "slot";
+    slot.dataset.type = type;
+    const [x, y] = ornamentPositions[index];
+    slot.style.left = x / 6 + "%";
+    slot.style.top = y / 4.2 + "%";
+    slot.setAttribute("aria-label", "Vị trí " + name.toLowerCase());
+    const symbol = document.createElement("span");
+    symbol.textContent = icon;
+    slot.append(symbol);
+    $("tree").append(slot);
+  });
+  shuffle(types).forEach(type => {
+    const [icon, name] = items[type];
+    const piece = document.createElement("button");
+    piece.type = "button";
+    piece.className = "piece";
+    piece.dataset.type = type;
+    piece.textContent = icon;
+    piece.setAttribute("aria-label", name);
+    piece.addEventListener("pointerdown", grab);
+    piece.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") $("hint").textContent = directions;
+    });
+    $("tray").append(piece);
+  });
+  updateScore();
+}
+function grab(event) {
+  if (event.button !== 0 || drag || phase !== 2 || !tick()) return;
+  event.preventDefault();
+  const piece = event.currentTarget;
+  const ghost = document.createElement("span");
+  ghost.className = "ghost";
+  ghost.textContent = piece.textContent;
+  ghost.setAttribute("aria-hidden", "true");
+  document.body.append(ghost);
+  drag = {piece, ghost, id:event.pointerId, hover:null};
+  piece.classList.remove("back");
+  piece.classList.add("dragged");
+  piece.setPointerCapture(event.pointerId);
+  move(event);
+}
+function slotAt(event) {
+  return document.elementFromPoint(event.clientX, event.clientY)?.closest(".slot");
+}
+function move(event) {
+  if (!drag || event.pointerId !== drag.id) return;
+  drag.ghost.style.left = event.clientX + "px";
+  drag.ghost.style.top = event.clientY + "px";
+  drag.hover?.classList.remove("over");
+  drag.hover = slotAt(event);
+  drag.hover?.classList.add("over");
+}
+function clearDrag() {
+  if (!drag) return;
+  const {piece, ghost, hover, id} = drag;
+  drag = null;
+  hover?.classList.remove("over");
+  ghost.remove();
+  piece.classList.remove("dragged");
+  if (piece.hasPointerCapture(id)) piece.releasePointerCapture(id);
+}
+function drop(event) {
+  if (!drag || event.pointerId !== drag.id || !tick()) return;
+  const {piece} = drag;
+  const slot = slotAt(event);
+  clearDrag();
+  if (!slot || slot.classList.contains("full") || slot.dataset.type !== piece.dataset.type) {
+    piece.classList.add("back");
+    $("hint").textContent = "Chưa đúng ô rồi. Em tìm hình giống món đồ và thử lại nhé!";
+    play([330, 247]);
+    return;
+  }
+  slot.classList.add("full");
+  piece.classList.add("used");
+  placed++;
+  updateScore();
+  if (placed === total) {
+    finish(true);
+  } else {
+    $("hint").textContent = "Đúng rồi! Món đồ đã ở trên cây thông.";
+    play([523, 784]);
+  }
+}
+function finish(won) {
+  clearInterval(timer);
+  resetTransfers();
+  clearDrag();
+  phase = 0;
+  $("game").hidden = true;
+  $("result").hidden = false;
+  $("medal").textContent = won ? "🏆" : "🎅";
+  $("congrats").textContent = won ? "Chúc mừng! Em đã hoàn thành cả hai vòng!" : "Hết giờ! Ông già Noel cảm ơn em!";
+  $("summary").textContent = "Em đạt " + (opened + placed) + "/40 điểm · Mở quà " + opened + "/20 · Trang trí " + placed + "/20.";
+  play(won ? [523, 659, 784, 1047] : [523, 392]);
+  $("replay").focus();
+}
+window.addEventListener("pointermove", move);
+window.addEventListener("pointerup", drop);
+window.addEventListener("pointercancel", event => {
+  if (drag?.id === event.pointerId) clearDrag();
+});
+window.addEventListener("lostpointercapture", event => {
+  if (drag?.id === event.pointerId) clearDrag();
+});
+window.addEventListener("blur", clearDrag);
+$("start").onclick = $("replay").onclick = start;
+$("next").onclick = decorate;
+$("sound").onclick = () => {
+  muted = !muted;
+  $("sound").textContent = muted ? "🔇 Âm thanh" : "🔊 Âm thanh";
+  $("sound").setAttribute("aria-pressed", String(!muted));
+  if (!muted) enableAudio();
+};
+// Vẽ cảnh và cây thông bằng Canvas để trò chơi luôn chạy ngoại tuyến.
+function fillPath(ctx, color, points) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  points.forEach(([x,y], i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.closePath();
+  ctx.fill();
+}
+function circle(ctx, x, y, radius, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x,y,radius,0,Math.PI * 2);
+  ctx.fill();
+}
+function star(ctx, x, y, radius, color) {
+  const corners = Array.from({length:10}, (_,i) => {
+    const angle = i * Math.PI / 5 - Math.PI / 2;
+    const size = i % 2 ? radius * .46 : radius;
+    return [x + Math.cos(angle) * size, y + Math.sin(angle) * size];
+  });
+  fillPath(ctx,color,corners);
+}
+function pine(ctx, x, y, scale, lit) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+  ctx.fillStyle = lit ? "#9a6049" : "#3a3668";
+  ctx.fillRect(278,340,44,58);
+  const tiers = [[70,525,364],[91,481,300],[133,444,232],[189,410,167]];
+  tiers.forEach(([left,right,bottom], i) => {
+    const top = bottom - (i === 3 ? 124 : 174);
+    ctx.save();
+    if (lit) ctx.transform(1.24,0,0,1,-72,0);
+    const gradient = ctx.createLinearGradient(left,top,right,bottom);
+    gradient.addColorStop(0,lit ? "#28766a" : "#55578e");
+    gradient.addColorStop(.55,lit ? "#26967c" : "#414781");
+    gradient.addColorStop(1,lit ? "#104843" : "#302f60");
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.moveTo(300,top);
+    ctx.bezierCurveTo(265,top+62,left+57,bottom-30,left,bottom-6);
+    ctx.bezierCurveTo(left+74,bottom+23,260,bottom-3,300,bottom+2);
+    ctx.bezierCurveTo(360,bottom+3,right-60,bottom+20,right,bottom-6);
+    ctx.bezierCurveTo(right-60,bottom-31,334,top+64,300,top);
+    ctx.fill();
+    ctx.restore();
+  });
+  if (lit) {
+    for (const [left,right,y] of [[207,393,153],[167,435,224],[114,486,300],[86,514,365]]) {
+      ctx.strokeStyle = "#edbd69";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(left,y);
+      ctx.quadraticCurveTo(300,y+28,right,y);
+      ctx.stroke();
+      for (let i=0;i<=10;i++) {
+        const t=i/10;
+        const x=left+(right-left)*t;
+        const bulbY=y+56*t*(1-t);
+        ctx.shadowColor = "#ffce7c";
+        ctx.shadowBlur = 8;
+        circle(ctx,x,bulbY,3.5,["#ff9b9e","#ffe887","#aceffc"][i%3]);
+      }
+      ctx.shadowBlur = 0;
+    }
+    ctx.shadowColor = "#ffbc61";
+    ctx.shadowBlur = 22;
+    star(ctx,300,45,33,"#ffd078");
+    star(ctx,300,45,22,"#fff0b9");
+  }
+  ctx.restore();
+}
+function paintScenery() {
+  const ctx = $("scenery").getContext("2d");
+  const glow = ctx.createRadialGradient(1080,122,8,1080,122,115);
+  glow.addColorStop(0,"#ffe3b88f");
+  glow.addColorStop(1,"#ffc59000");
+  circle(ctx,1080,122,115,glow);
+  circle(ctx,1080,122,44,"#ffeac3");
+  for (let i=0;i<44;i++) {
+    const x=(i*163+45)%1400, y=(i*97+23)%365;
+    if(i%6===0) star(ctx,x,y,6,"#ffe6aa");
+    else circle(ctx,x,y,1+i%3*.45,"#dedaff9c");
+  }
+  fillPath(ctx,"#5c5b99",[[0,418],[193,359],[365,390],[565,335],[794,386],[1067,323],[1400,415],[1400,640],[0,640]]);
+  for (const [x,y,scale] of [[-130,258,.75],[10,303,.6],[130,331,.48],[1130,293,.7],[1235,231,.82],[1000,355,.5]]) pine(ctx,x,y,scale,false);
+  const snow=ctx.createLinearGradient(0,418,0,640);
+  snow.addColorStop(0,"#afbee3");
+  snow.addColorStop(1,"#7e80bb");
+  ctx.fillStyle=snow;
+  ctx.beginPath();
+  ctx.moveTo(0,473);
+  ctx.bezierCurveTo(220,390,422,551,680,489);
+  ctx.bezierCurveTo(875,437,1140,453,1400,408);
+  ctx.lineTo(1400,640);
+  ctx.lineTo(0,640);
+  ctx.fill();
+  for (const [x,y] of [[90,475],[212,489],[1167,443],[1270,418]]) {
+    ctx.fillStyle="#7a4264";
+    ctx.fillRect(x,y,85,64);
+    fillPath(ctx,"#eddded",[[x-13,y+1],[x+37,y-43],[x+97,y+1]]);
+    ctx.fillStyle="#ffd886";
+    ctx.fillRect(x+14,y+18,19,22);
+    ctx.fillRect(x+53,y+18,19,22);
+  }
+}
+function paintSleigh() {
+  const ctx = $("sleigh-art").getContext("2d");
+  const path = (shape, color, stroke, width = 1) => {
+    const outline = new Path2D(shape);
+    if (color) {
+      ctx.fillStyle = color;
+      ctx.fill(outline);
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = width;
+      ctx.stroke(outline);
+    }
+  };
+  const gradient = (top, bottom, first, last) => {
+    const fill = ctx.createLinearGradient(0, top, 0, bottom);
+    fill.addColorStop(0, first);
+    fill.addColorStop(1, last);
+    return fill;
+  };
+  const gold = gradient(120, 212, "#fff0be", "#b06d32");
+  const lacquer = gradient(98, 187, "#f75560", "#731237");
+  const fur = gradient(69, 152, "#d49b67", "#784733");
+  ctx.lineCap = ctx.lineJoin = "round";
+
+  path("M 32 215 Q 189 204 449 215 Q 621 219 893 210 Q 917 225 721 227 H 113 Q 45 226 32 215 Z", "#30204756");
+  // Thành xe, đệm ngồi và hai thanh trượt.
+  path("M 81 211 H 382 Q 425 211 455 196 Q 468 190 471 177 M 116 174 L 98 210 M 340 172 L 362 210", null, "#794329", 8);
+  path("M 43 219 H 398 Q 444 219 472 198 Q 483 189 482 177 M 99 174 L 80 218 M 325 172 L 345 217", null, gold, 7);
+  path("M 46 121 Q 34 111 31 95 Q 27 88 19 94 Q 27 145 71 158 H 366 Q 414 152 428 125 Q 428 116 418 119 Q 400 129 379 128 Z", "#51162f", gold, 3);
+  path("M 306 127 Q 309 87 330 80 H 354 L 369 126 Z", "#602244", "#dc9e5c", 3);
+  path("M 322 102 Q 335 92 358 100 L 374 124 H 324 Z", "#f7b55f");
+  // Ông già Noel ngồi phía trước thùng quà.
+  path("M 327 131 Q 319 101 334 80 Q 349 67 371 79 Q 380 83 385 99 L 397 113 L 387 126 Z", "#ba2845", "#722544", 2);
+  path("M 335 110 L 365 115 L 368 126 L 335 122 Z", "#302136");
+  path("M 348 112 L 358 114 V 123 L 348 121 Z", "#ffd886");
+  path("M 374 89 Q 392 94 403 112 L 398 120 Q 383 115 373 104 Z", "#e74855");
+  circle(ctx, 403, 116, 6, "#f3d39f");
+  circle(ctx, 357, 65, 20, "#f8c69d");
+  path("M 337 61 Q 329 49 337 43 Q 349 27 367 33 Q 378 37 374 54 Z", "#e83753", "#902344", 2);
+  circle(ctx, 370, 37, 6, "#fff0df");
+  path("M 336 56 Q 352 47 372 53 L 374 61 Q 354 56 337 65 Z", "#fff2df");
+  path("M 339 66 Q 348 78 360 70 Q 374 69 374 64 Q 378 82 363 89 Q 345 90 339 66 Z", "#fff3df");
+  circle(ctx, 362, 63, 2, "#342238");
+  path("M 31 118 Q 55 127 85 130 H 344 Q 395 131 427 119 Q 437 112 443 100 Q 456 97 454 110 Q 452 144 410 169 Q 391 181 353 183 H 95 Q 51 180 37 151 Q 31 137 31 118 Z", lacquer, gold, 4);
+  path("M 58 143 Q 76 159 110 160 H 349 Q 398 160 424 142 M 132 152 Q 158 140 183 154 M 246 154 Q 271 142 293 154", null, "#ffcb79", 2);
+  for (const x of [112, 210, 310]) star(ctx, x, 151, 7, "#ffe1a2");
+
+  function deer(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    path("M 54 112 L 38 145 L 30 178 L 22 184 H 39 L 56 150 L 72 118 M 110 114 L 133 140 L 128 173 L 122 179 H 139 L 148 141 L 135 106", "#674136", "#4d2f34", 3);
+    path("M 29 99 Q 8 95 9 77 Q 22 81 32 82 Q 51 64 89 75 Q 105 80 120 71 Q 131 61 136 47 Q 142 30 156 33 L 177 40 Q 187 49 202 47 Q 211 48 208 59 Q 202 68 179 68 L 162 65 Q 159 90 140 112 Q 129 128 104 128 H 72 Q 48 124 29 99 Z", fur, "#624037", 2);
+    path("M 157 63 Q 172 66 183 64 L 199 61 Q 194 70 174 69 L 163 67 Q 160 92 140 109 Q 133 117 126 118 Q 140 98 145 79 Z", "#e9c299");
+    path("M 55 108 Q 59 125 48 146 L 54 177 L 60 183 H 44 L 31 146 Q 38 119 35 106 Z M 133 106 L 122 138 L 143 164 L 151 170 L 138 175 L 108 143 L 113 117 Z", fur, "#624037", 2);
+    path("M 22 184 H 39 M 44 183 H 60 M 122 179 H 139 M 139 174 L 150 170", null, "#3e2930", 5);
+    path("M 146 43 Q 131 28 122 34 Q 126 49 144 49 M 158 39 Q 158 25 170 21 Q 177 32 165 42", "#b78055", "#68433a", 2);
+    path("M 151 36 Q 143 20 144 8 M 145 22 Q 135 16 130 6 M 159 34 Q 161 17 173 7 M 164 21 Q 175 19 180 12 M 173 9 L 174 2", null, "#e5c09a", 3);
+    circle(ctx, 178, 47, 2.8, "#291c25");
+    circle(ctx, 204, 54, 5, "#512a36");
+    path("M 151 69 L 147 81 Q 154 84 162 79 L 165 70 Z", "#aa2349", "#f4ca89", 2);
+    path("M 73 76 Q 65 92 71 122 M 148 80 Q 116 109 72 105", null, "#722239", 5);
+    path("M 73 78 Q 66 94 71 121 M 148 80 Q 116 109 72 105", null, "#db9b63", 1.25);
+    circle(ctx, 151, 83, 4, "#ffd885");
+    ctx.restore();
+  }
+  deer(718, 28, .94);
+  deer(533, 69, .82);
+  // Dây cương và dây kéo chạy từ xe tới đai của hai con.
+  path("M 404 115 Q 505 142 656 136 Q 725 140 857 103 M 437 129 Q 517 158 591 155 Q 700 165 786 126", null, "#4d2038", 5);
+  path("M 404 115 Q 505 142 656 136 Q 725 140 857 103 M 437 129 Q 517 158 591 155 Q 700 165 786 126", null, "#efbe87", 2);
+  for (const [x, y] of [[437,129],[591,155],[786,126],[656,136],[857,103]]) circle(ctx, x, y, 3, "#ffe2a3");
+}
+
+paintSleigh();
+paintScenery();
+pine($("fir").getContext("2d"),0,0,1,true);
+
+for (let i = 0; i < 28; i++) {
+  const flake = document.createElement("span");
+  flake.textContent = i % 3 ? "•" : "❄";
+  flake.style.left = ((i * 37) % 100) + "%";
+  flake.style.animationDuration = (9 + i % 7) + "s";
+  flake.style.animationDelay = (-i * 1.13) + "s";
+  $("snow").append(flake);
+}
+</script>
+</body>
+</html>
