@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tay Đua Vượt Chướng Ngại Vật - Tin Học Lớp 2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            user-select: none;
+            overflow: hidden;
+            background-color: #0f172a;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .key-badge {
+            box-shadow: 0 4px 0 #cbd5e1;
+            transition: all 0.1s;
+        }
+        .key-badge:active, .key-active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #cbd5e1;
+            background-color: #fde047 !important;
+            border-color: #eab308 !important;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col justify-between bg-slate-900 text-slate-800">
+
+    <!-- Thanh điều khiển phía trên dành cho Giáo viên & Học sinh -->
+    <header class="bg-white/95 backdrop-blur-md shadow-md px-4 py-2 flex flex-wrap items-center justify-between gap-2 z-20 border-b-2 border-indigo-200">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-tr from-red-500 to-orange-500 text-white p-2 rounded-xl shadow">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="font-black text-base sm:text-lg text-slate-800 leading-tight">TAY ĐUA SIÊU TỐC</h1>
+                <p id="stageSubtitle" class="text-xs font-bold text-indigo-600">Vòng 1: Đại Lộ Nắng Vàng</p>
+            </div>
+        </div>
+
+        <!-- Bảng chỉ số Điểm, Mạng, Thời gian -->
+        <div class="flex items-center gap-2 sm:gap-4">
+            <!-- Thời gian -->
+            <div class="flex items-center gap-1.5 bg-amber-50 border-2 border-amber-300 px-3 py-1 rounded-xl">
+                <span class="text-amber-600 font-bold text-xs sm:text-sm">⏱️</span>
+                <span id="timerDisplay" class="font-black text-base sm:text-lg text-amber-700 tabular-nums">04:30</span>
+            </div>
+
+            <!-- Điểm số -->
+            <div class="flex items-center gap-1.5 bg-emerald-50 border-2 border-emerald-300 px-3 py-1 rounded-xl">
+                <span class="text-emerald-600 font-bold text-xs sm:text-sm">⭐</span>
+                <span id="scoreDisplay" class="font-black text-base sm:text-lg text-emerald-700 tabular-nums">0</span>
+            </div>
+
+            <!-- Nút Tạm dừng & Âm thanh -->
+            <div class="flex items-center gap-1.5">
+                <button id="pauseBtn" onclick="togglePause()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm transition flex items-center gap-1">
+                    <span id="pauseIcon">⏸️</span> <span class="hidden sm:inline" id="pauseText">Tạm dừng</span>
+                </button>
+                <button id="muteBtn" onclick="toggleMute()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold p-1.5 rounded-xl border border-slate-300 text-sm transition" title="Bật/Tắt âm thanh">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Khu vực Canvas chính giữa -->
+    <main class="relative flex-1 w-full h-full overflow-hidden flex items-center justify-center bg-slate-800">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Thanh tiến độ vòng đua nổi ở góc trên -->
+        <div id="progressContainer" class="hidden absolute top-3 left-1/2 -translate-x-1/2 w-64 sm:w-96 bg-white/90 backdrop-blur px-4 py-2 rounded-2xl shadow-lg border border-slate-200 z-10">
+            <div class="flex justify-between text-xs font-bold text-slate-600 mb-1">
+                <span>Xuất phát</span>
+                <span id="progressPercent" class="text-indigo-600">0%</span>
+                <span>Về đích 🏁</span>
+            </div>
+            <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                <div id="progressBar" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 w-0 transition-all duration-150 rounded-full"></div>
+            </div>
+        </div>
+
+        <!-- Màn hình Bắt đầu / Hướng dẫn đầu game -->
+        <div id="startOverlay" class="absolute inset-0 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+            <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border-4 border-indigo-400 text-center">
+                <div class="inline-block bg-indigo-100 text-indigo-700 font-extrabold px-4 py-1 rounded-full text-xs sm:text-sm mb-3">
+                    TIN HỌC LỚP 2 • LUYỆN PHÍM ĐIỀU HƯỚNG & SPACE
+                </div>
+                <h2 class="text-2xl sm:text-4xl font-black text-slate-800 mb-2">TAY ĐUA VƯỢT CHƯỚNG NGẠI VẬT</h2>
+                <p class="text-slate-600 text-sm sm:text-base mb-5">Chinh phục 3 chặng đua kỳ thú bằng bàn phím máy tính!</p>
+
+                <!-- Hướng dẫn phím trực quan -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-6">
+                    <div class="flex items-center gap-3">
+                        <div class="flex gap-1">
+                            <span class="key-badge bg-white border-2 border-slate-300 px-2.5 py-1 rounded-lg font-black text-slate-700">←</span>
+                            <span class="key-badge bg-white border-2 border-slate-300 px-2.5 py-1 rounded-lg font-black text-slate-700">→</span>
+                        </div>
+                        <span class="text-xs sm:text-sm font-bold text-slate-700">Chuyển làn trái / phải</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="flex gap-1">
+                            <span class="key-badge bg-white border-2 border-slate-300 px-2.5 py-1 rounded-lg font-black text-slate-700">↑</span>
+                            <span class="key-badge bg-white border-2 border-slate-300 px-2.5 py-1 rounded-lg font-black text-slate-700">↓</span>
+                        </div>
+                        <span class="text-xs sm:text-sm font-bold text-slate-700">Tăng tốc / Phanh chậm (Vòng 2,3)</span>
+                    </div>
+                    <div class="flex items-center gap-3 sm:col-span-2 pt-1 border-t border-slate-200">
+                        <span class="key-badge bg-white border-2 border-slate-300 px-5 py-1 rounded-lg font-black text-xs text-slate-700">SPACE (Phím cách)</span>
+                        <span class="text-xs sm:text-sm font-bold text-slate-700">Nhảy qua rào chắn (Vòng 2) & Bắn tia mở đường (Vòng 3)</span>
+                    </div>
+                </div>
+
+                <!-- Thông báo thời gian cố định 4 phút 30 giây -->
+                <div class="flex items-center justify-center gap-2 mb-6">
+                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                        ⏱️ Thời gian thực hành: 04:30 (Mỗi vòng 90 giây)
+                    </span>
+                </div>
+
+                <button onclick="startGame()" class="w-full py-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-lg sm:text-xl rounded-2xl shadow-lg shadow-emerald-500/30 transform transition hover:scale-[1.02] active:scale-[0.98]">
+                    BẮT ĐẦU ĐUA NGAY! (HOẶC NHẤN ENTER)
+                </button>
+            </div>
+        </div>
+
+        <!-- Màn hình Chuyển vòng / Thông báo kết quả -->
+        <div id="modalOverlay" class="hidden absolute inset-0 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+            <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border-4 border-amber-400 text-center">
+                <div id="modalIcon" class="text-5xl mb-3">🏆</div>
+                <h2 id="modalTitle" class="text-2xl sm:text-3xl font-black text-slate-800 mb-2">HOÀN THÀNH VÒNG 1!</h2>
+                <p id="modalDesc" class="text-slate-600 text-sm sm:text-base mb-5">Con đã lái xe rất cừ khôi! Sẵn sàng cho thử thách tiếp theo chưa?</p>
+                
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 mb-6">
+                    <div class="text-xs font-bold text-amber-700 uppercase">Tổng điểm hiện tại</div>
+                    <div id="modalScore" class="text-3xl font-black text-amber-600">0</div>
+                </div>
+
+                <button id="modalActionBtn" onclick="nextStageAction()" class="w-full py-3.5 bg-gradient-to-r from-indigo-500 to-blue-600 hover:from-indigo-600 hover:to-blue-700 text-white font-black text-base sm:text-lg rounded-2xl shadow-lg transition transform hover:scale-[1.02]">
+                    TIẾP TỤC VÒNG 2 (NHẤN ENTER)
+                </button>
+            </div>
+        </div>
+
+        <!-- Màn hình Tạm dừng -->
+        <div id="pauseOverlay" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-20">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-2xl text-center max-w-sm w-full border-4 border-slate-300">
+                <div class="text-4xl mb-2">⏸️</div>
+                <h3 class="text-2xl font-black text-slate-800 mb-2">ĐANG TẠM DỪNG</h3>
+                <p class="text-sm text-slate-500 mb-6">Cô giáo đang hướng dẫn cả lớp. Nhấn nút bên dưới để tiếp tục đua nhé!</p>
+                <button onclick="togglePause()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow">
+                    TIẾP TỤC CHƠI
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Thanh trạng thái phím bấm trực quan dưới đáy giúp học sinh nhận diện phím đang nhấn -->
+    <footer class="bg-slate-900 text-slate-300 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs border-t border-slate-800 z-20">
+        <div id="hintText" class="font-semibold text-amber-300 flex items-center gap-2">
+            <span>💡 Nhiệm vụ Vòng 1:</span>
+            <span class="text-white">Dùng phím mũi tên <b>Trái (←)</b> và <b>Phải (→)</b> để né chướng ngại vật và ăn sao vàng!</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-slate-400 hidden sm:inline">Phím đang bấm:</span>
+            <span id="keyIndicatorLeft" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 font-bold">←</span>
+            <span id="keyIndicatorUp" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 font-bold">↑</span>
+            <span id="keyIndicatorDown" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 font-bold">↓</span>
+            <span id="keyIndicatorRight" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 font-bold">→</span>
+            <span id="keyIndicatorSpace" class="px-3 py-0.5 rounded bg-slate-800 border border-slate-700 font-bold">SPACE</span>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * HỆ THỐNG ÂM THANH TỔNG HỢP (WEB AUDIO API)
+         * Không cần tải file âm thanh ngoài, hoạt động mượt mà offline trên phòng máy.
+         */
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            playTone(freq, type, duration, vol = 0.15, slideTo = null) {
+                if (this.muted) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+                }
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            }
+            coin() {
+                this.playTone(880, 'sine', 0.1, 0.15);
+                setTimeout(() => this.playTone(1318.5, 'sine', 0.15, 0.15), 60);
+            }
+            jump() {
+                this.playTone(220, 'triangle', 0.25, 0.2, 580);
+            }
+            laser() {
+                this.playTone(900, 'sawtooth', 0.18, 0.15, 180);
+            }
+            hit() {
+                this.playTone(140, 'sawtooth', 0.35, 0.25, 45);
+            }
+            stageClear() {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((n, i) => {
+                    setTimeout(() => this.playTone(n, 'triangle', 0.25, 0.2), i * 110);
+                });
+            }
+        }
+        const sfx = new SoundFX();
+
+        /**
+         * CẤU HÌNH VÀ TRẠNG THÁI TRÒ CHƠI
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = 0;
+        let height = 0;
+        let animationId = null;
+        let lastTime = 0;
+
+        // Cấu hình thời gian & trạng thái chung
+        const STAGE_DURATION = 90; // Mỗi vòng đúng 90 giây
+        let totalDuration = 270; // Tổng 3 vòng = 4 phút 30 giây (270 giây)
+        let timeLeft = 270;
+        let stageTimeLeft = 90;
+        let timerInterval = null;
+        let isPlaying = false;
+        let isPaused = false;
+        let modalMode = 'next'; // 'next' | 'gameover' | 'victory'
+
+        // Thông tin 3 vòng đua
+        const STAGES = {
+            1: {
+                name: "Vòng 1: Đại Lộ Nắng Vàng",
+                hint: "Dùng phím mũi tên <b>Trái (←)</b> và <b>Phải (→)</b> để chuyển làn, né cọc tiêu và ăn sao vàng!",
+                goalDistance: 2200,
+                baseSpeed: 340,
+                skyTop: "#38bdf8",
+                skyBottom: "#bae6fd",
+                grassColor: "#4ade80",
+                grassDark: "#22c55e",
+                roadColor: "#475569",
+                allowVertical: false,
+                spaceAction: 'none'
+            },
+            2: {
+                name: "Vòng 2: Đường Đèo Sương Mù",
+                hint: "Dùng <b>4 phím mũi tên</b> để điều khiển tốc độ và nhấn phím <b>SPACE</b> để nhảy qua rào chắn ngang đường!",
+                goalDistance: 2800,
+                baseSpeed: 400,
+                skyTop: "#f97316",
+                skyBottom: "#fed7aa",
+                grassColor: "#84cc16",
+                grassDark: "#65a30d",
+                roadColor: "#334155",
+                allowVertical: true,
+                spaceAction: 'jump'
+            },
+            3: {
+                name: "Vòng 3: Đấu Trường Siêu Tốc Đêm",
+                hint: "Phối hợp <b>4 phím mũi tên</b> né xe và nhấn phím <b>SPACE</b> để bắn tia năng lượng phá thùng hàng!",
+                goalDistance: 3400,
+                baseSpeed: 460,
+                skyTop: "#0f172a",
+                skyBottom: "#312e81",
+                grassColor: "#1e293b",
+                grassDark: "#0f172a",
+                roadColor: "#1e1b4b",
+                allowVertical: true,
+                spaceAction: 'shoot'
+            }
+        };
+
+        let currentStage = 1;
+        let score = 0;
+        let distance = 0;
+        let roadOffset = 0;
+        let curbOffset = 0;
+        let shakeTime = 0;
+
+        // Đối tượng xe của người chơi
+        const player = {
+            lane: 1, // 0: Trái, 1: Giữa, 2: Phải
+            x: 0,
+            y: 0,
+            targetX: 0,
+            targetY: 0,
+            width: 58,
+            height: 96,
+            z: 0, // Độ cao khi nhảy
+            vz: 0,
+            isJumping: false,
+            invincible: 0,
+            speedMultiplier: 1,
+            tilt: 0
+        };
+
+        // Danh sách vật thể trên đường
+        let obstacles = [];
+        let coins = [];
+        let lasers = [];
+        let particles = [];
+        let scenery = []; // Cây cối, cột đèn hai bên đường
+        let spawnTimer = 0;
+        let coinTimer = 0;
+
+        // Trạng thái phím bấm
+        const keys = {
+            ArrowLeft: false,
+            ArrowRight: false,
+            ArrowUp: false,
+            ArrowDown: false,
+            Space: false
+        };
+
+        /**
+         * KHỞI TẠO KÍCH THƯỚC CANVAS & MÔI TRƯỜNG
+         */
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            width = container.clientWidth;
+            height = container.clientHeight;
+            canvas.width = width;
+            canvas.height = height;
+
+            // Cập nhật lại tọa độ xe theo kích thước mới
+            const laneCenter = getLaneX(player.lane);
+            player.x = laneCenter;
+            player.targetX = laneCenter;
+            if (!player.targetY || player.targetY > height - 80) {
+                player.y = height - 120;
+                player.targetY = height - 120;
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function getRoadMetrics() {
+            const roadWidth = Math.min(width * 0.72, 460);
+            const roadLeft = (width - roadWidth) / 2;
+            const laneWidth = roadWidth / 3;
+            return { roadWidth, roadLeft, laneWidth };
+        }
+
+        function getLaneX(laneIndex) {
+            const { roadLeft, laneWidth } = getRoadMetrics();
+            return roadLeft + laneWidth * laneIndex + laneWidth / 2;
+        }
+
+        function initScenery() {
+            scenery = [];
+            for (let i = 0; i < 16; i++) {
+                scenery.push({
+                    side: i % 2 === 0 ? -1 : 1,
+                    y: (height / 8) * Math.floor(i / 2),
+                    scale: 0.8 + Math.random() * 0.4,
+                    type: Math.random() > 0.3 ? 'tree' : 'rock'
+                });
+            }
+        }
+
+        /**
+         * ĐIỀU KHIỂN GIAO DIỆN & CHỌN VÒNG
+         */
+        function selectStage(stageNum) {
+            currentStage = stageNum;
+            const cfg = STAGES[currentStage];
+            document.getElementById('stageSubtitle').textContent = cfg.name;
+            document.getElementById('hintText').innerHTML = `<span>💡 Nhiệm vụ Vòng ${currentStage}:</span> <span class="text-white">${cfg.hint}</span>`;
+
+            resetStageEntities();
+        }
+
+        function resetStageEntities() {
+            distance = 0;
+            stageTimeLeft = STAGE_DURATION;
+            obstacles = [];
+            coins = [];
+            lasers = [];
+            particles = [];
+            player.lane = 1;
+            player.targetX = getLaneX(1);
+            player.x = player.targetX;
+            player.targetY = height - 120;
+            player.y = player.targetY;
+            player.z = 0;
+            player.vz = 0;
+            player.isJumping = false;
+            player.invincible = 1.0;
+            updateProgressUI();
+        }
+
+        function startGame() {
+            sfx.init();
+            document.getElementById('startOverlay').classList.add('hidden');
+            document.getElementById('modalOverlay').classList.add('hidden');
+            document.getElementById('progressContainer').classList.remove('hidden');
+
+            score = 0;
+            updateScoreUI();
+            timeLeft = totalDuration;
+            updateTimerUI();
+            selectStage(1);
+            initScenery();
+
+            isPlaying = true;
+            isPaused = false;
+            startTimer();
+            lastTime = performance.now();
+            if (animationId) cancelAnimationFrame(animationId);
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (!isPlaying || isPaused) return;
+                timeLeft--;
+                if (stageTimeLeft > 0) stageTimeLeft--;
+                updateTimerUI();
+                updateProgressUI();
+
+                // Đủ 90 giây thì về đích vòng hiện tại
+                if (stageTimeLeft <= 0) {
+                    if (currentStage < 3) {
+                        showStageModal('next');
+                    } else {
+                        clearInterval(timerInterval);
+                        showStageModal('victory');
+                    }
+                    return;
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    endGameTimeUp();
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const s = (timeLeft % 60).toString().padStart(2, '0');
+            document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+        }
+
+        function updateScoreUI() {
+            document.getElementById('scoreDisplay').textContent = score;
+        }
+
+        function updateProgressUI() {
+            const elapsed = STAGE_DURATION - stageTimeLeft;
+            const pct = Math.min(100, Math.floor((elapsed / STAGE_DURATION) * 100));
+            document.getElementById('progressBar').style.width = pct + '%';
+            document.getElementById('progressPercent').textContent = pct + '%';
+        }
+
+        function togglePause() {
+            if (!isPlaying) return;
+            isPaused = !isPaused;
+            const overlay = document.getElementById('pauseOverlay');
+            const icon = document.getElementById('pauseIcon');
+            const text = document.getElementById('pauseText');
+            if (isPaused) {
+                overlay.classList.remove('hidden');
+                icon.textContent = '▶️';
+                text.textContent = 'Tiếp tục';
+            } else {
+                overlay.classList.add('hidden');
+                icon.textContent = '⏸️';
+                text.textContent = 'Tạm dừng';
+                lastTime = performance.now();
+            }
+        }
+
+        function toggleMute() {
+            sfx.muted = !sfx.muted;
+            document.getElementById('muteBtn').textContent = sfx.muted ? '🔇' : '🔊';
+        }
+
+        function showStageModal(mode) {
+            isPlaying = false;
+            modalMode = mode;
+            const overlay = document.getElementById('modalOverlay');
+            const icon = document.getElementById('modalIcon');
+            const title = document.getElementById('modalTitle');
+            const desc = document.getElementById('modalDesc');
+            const btn = document.getElementById('modalActionBtn');
+
+            document.getElementById('modalScore').textContent = score + " điểm";
+
+            if (mode === 'next') {
+                sfx.stageClear();
+                icon.textContent = '🏁';
+                title.textContent = `XUẤT SẮC VƯỢT QUA VÒNG ${currentStage}!`;
+                desc.textContent = currentStage === 1
+                    ? "Vòng 2 sẽ có thêm RÀO CHẮN NGANG ĐƯỜNG. Con hãy nhấn phím SPACE (Phím cách) để bật nhảy qua nhé!"
+                    : "Vòng 3 là Đấu Trường Đêm! Dùng 4 phím mũi tên để lái và nhấn SPACE để bắn tia phá thùng hàng!";
+                btn.textContent = `SANG VÒNG ${currentStage + 1} NGAY (NHẤN ENTER)`;
+            } else if (mode === 'victory') {
+                if (score >= 100) {
+                    sfx.stageClear();
+                    icon.textContent = '🏆';
+                    title.textContent = "CHÚC MỪNG ĐẠT CÚP VÀNG!";
+                    desc.textContent = `Xuất sắc quá! Con đã hoàn thành cả 3 vòng đua và đạt ${score} điểm (>= 100 điểm).`;
+                } else {
+                    icon.textContent = '💪';
+                    title.textContent = "CỐ GẮNG HƠN NHÉ!";
+                    desc.textContent = `Con đã hoàn thành cả 3 vòng đua với ${score} điểm. Cần đạt 100 điểm để nhận cúp vàng, cố gắng hơn ở lượt sau nhé!`;
+                }
+                btn.textContent = "CHƠI LẠI TỪ ĐẦU (NHẤN ENTER)";
+            } else if (mode === 'timeup') {
+                icon.textContent = '⏰';
+                title.textContent = "HẾT GIỜ LUYỆN TẬP!";
+                desc.textContent = "Con đã hoàn thành phần thi của mình rất tốt. Hãy giơ tay báo cáo kết quả với cô giáo nhé!";
+                btn.textContent = "CHƠI LẠI TỪ VÒNG 1 (NHẤN ENTER)";
+            }
+
+            overlay.classList.remove('hidden');
+        }
+
+        function endGameTimeUp() {
+            showStageModal('timeup');
+        }
+
+        function nextStageAction() {
+            document.getElementById('modalOverlay').classList.add('hidden');
+            if (modalMode === 'next') {
+                selectStage(currentStage + 1);
+                isPlaying = true;
+                lastTime = performance.now();
+            } else {
+                startGame();
+            }
+        }
+
+        /**
+         * XỬ LÝ SỰ KIỆN BÀN PHÍM (CHUẨN PHÒNG MÁY LỚP 2)
+         */
+        window.addEventListener('keydown', (e) => {
+            // Chặn cuộn trang khi nhấn phím mũi tên hoặc Space
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+
+            // Phím Enter để xác nhận nhanh trên hộp thoại
+            if (e.code === 'Enter') {
+                if (!document.getElementById('startOverlay').classList.contains('hidden')) {
+                    startGame();
+                    return;
+                }
+                if (!document.getElementById('modalOverlay').classList.contains('hidden')) {
+                    nextStageAction();
+                    return;
+                }
+            }
+
+            updateKeyIndicator(e.code, true);
+
+            if (!isPlaying || isPaused) return;
+
+            if (e.code === 'ArrowLeft' && !keys.ArrowLeft) {
+                if (player.lane > 0) {
+                    player.lane--;
+                    player.targetX = getLaneX(player.lane);
+                    player.tilt = -0.22;
+                }
+            }
+            if (e.code === 'ArrowRight' && !keys.ArrowRight) {
+                if (player.lane < 2) {
+                    player.lane++;
+                    player.targetX = getLaneX(player.lane);
+                    player.tilt = 0.22;
+                }
+            }
+
+            if (e.code === 'Space' && !keys.Space) {
+                const action = STAGES[currentStage].spaceAction;
+                if (action === 'jump' && !player.isJumping) {
+                    player.isJumping = true;
+                    player.vz = 560;
+                    sfx.jump();
+                    createBurst(player.x, player.y + 30, '#38bdf8', 10);
+                } else if (action === 'shoot') {
+                    sfx.laser();
+                    lasers.push({
+                        x: player.x,
+                        y: player.y - 45,
+                        speed: 850,
+                        active: true
+                    });
+                }
+            }
+
+            if (keys.hasOwnProperty(e.code)) {
+                keys[e.code] = true;
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            updateKeyIndicator(e.code, false);
+            if (keys.hasOwnProperty(e.code)) {
+                keys[e.code] = false;
+            }
+        });
+
+        function updateKeyIndicator(code, active) {
+            const map = {
+                'ArrowLeft': 'keyIndicatorLeft',
+                'ArrowUp': 'keyIndicatorUp',
+                'ArrowDown': 'keyIndicatorDown',
+                'ArrowRight': 'keyIndicatorRight',
+                'Space': 'keyIndicatorSpace'
+            };
+            const el = document.getElementById(map[code]);
+            if (el) {
+                if (active) {
+                    el.classList.add('bg-amber-400', 'text-slate-900', 'border-amber-300');
+                    el.classList.remove('bg-slate-800', 'border-slate-700');
+                } else {
+                    el.classList.remove('bg-amber-400', 'text-slate-900', 'border-amber-300');
+                    el.classList.add('bg-slate-800', 'border-slate-700');
+                }
+            }
+        }
+
+        /**
+         * LOGIC CẬP NHẬT CHUYỂN ĐỘNG & VA CHẠM
+         */
+        function update(dt) {
+            const cfg = STAGES[currentStage];
+
+            // Tốc độ xe thay đổi nếu ở Vòng 2 & 3 và bấm Lên/Xuống
+            let speedFactor = 1.0;
+            if (cfg.allowVertical) {
+                if (keys.ArrowUp) {
+                    speedFactor = 1.38;
+                    player.targetY = Math.max(height * 0.45, player.targetY - 260 * dt);
+                } else if (keys.ArrowDown) {
+                    speedFactor = 0.72;
+                    player.targetY = Math.min(height - 95, player.targetY + 260 * dt);
+                } else {
+                    // Tự động hồi về vị trí chuẩn
+                    const defaultY = height - 120;
+                    player.targetY += (defaultY - player.targetY) * 3 * dt;
+                }
+            }
+
+            const currentSpeed = cfg.baseSpeed * speedFactor;
+            distance += (currentSpeed * dt) * 0.25;
+            roadOffset = (roadOffset + currentSpeed * dt) % 80;
+            curbOffset = (curbOffset + currentSpeed * dt) % 120;
+
+            // Chuyển động ngang mượt của xe
+            player.x += (player.targetX - player.x) * 14 * dt;
+            player.y += (player.targetY - player.y) * 10 * dt;
+            player.tilt *= Math.pow(0.05, dt);
+
+            // Xử lý vật lý nhảy (Vòng 2)
+            if (player.isJumping) {
+                player.z += player.vz * dt;
+                player.vz -= 1450 * dt;
+                if (player.z <= 0) {
+                    player.z = 0;
+                    player.vz = 0;
+                    player.isJumping = false;
+                }
+            }
+
+            if (player.invincible > 0) player.invincible -= dt;
+            if (shakeTime > 0) shakeTime -= dt;
+
+            // Cập nhật cảnh vật hai bên đường
+            scenery.forEach(item => {
+                item.y += currentSpeed * dt;
+                if (item.y > height + 60) {
+                    item.y = -60;
+                    item.scale = 0.8 + Math.random() * 0.4;
+                }
+            });
+
+            // Sinh chướng ngại vật
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+                spawnObstacle();
+                spawnTimer = currentStage === 1 ? 1.15 : (currentStage === 2 ? 0.95 : 0.82);
+            }
+
+            // Sinh sao vàng thưởng điểm
+            coinTimer -= dt;
+            if (coinTimer <= 0) {
+                spawnCoin();
+                coinTimer = 0.75;
+            }
+
+            // Cập nhật tia laser (Vòng 3)
+            for (let i = lasers.length - 1; i >= 0; i--) {
+                const l = lasers[i];
+                l.y -= l.speed * dt;
+                if (l.y < -30) {
+                    lasers.splice(i, 1);
+                    continue;
+                }
+                // Kiểm tra laser bắn trúng chướng ngại vật phá được
+                for (let j = obstacles.length - 1; j >= 0; j--) {
+                    const obs = obstacles[j];
+                    if (obs.destructible && Math.abs(l.x - obs.x) < obs.width * 0.6 && Math.abs(l.y - obs.y) < obs.height * 0.6) {
+                        sfx.coin();
+                        createBurst(obs.x, obs.y, '#f59e0b', 18);
+                        obstacles.splice(j, 1);
+                        lasers.splice(i, 1);
+                        break;
+                    }
+                }
+            }
+
+            // Cập nhật chướng ngại vật & va chạm
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.y += (currentSpeed - (obs.ownSpeed || 0)) * dt;
+
+                if (obs.y > height + 100) {
+                    obstacles.splice(i, 1);
+                    continue;
+                }
+
+                // Kiểm tra va chạm với xe người chơi
+                const hitX = Math.abs(player.x - obs.x) < (player.width + obs.width) * 0.36;
+                const hitY = Math.abs(player.y - obs.y) < (player.height + obs.height) * 0.36;
+
+                if (hitX && hitY && player.invincible <= 0) {
+                    // Nếu đang nhảy cao qua rào chắn thấp thì không bị va chạm
+                    if (obs.jumpable && player.z > 28) {
+                        if (!obs.jumpedOver) {
+                            obs.jumpedOver = true;
+                            sfx.coin();
+                        }
+                        continue;
+                    }
+
+                    // Va chạm xảy ra: trừ 1 điểm
+                    sfx.hit();
+                    shakeTime = 0.35;
+                    player.invincible = 1.3;
+                    score = Math.max(0, score - 1);
+                    updateScoreUI();
+                    createBurst(player.x, player.y, '#ef4444', 20);
+                    obstacles.splice(i, 1);
+                }
+            }
+
+            // Cập nhật sao vàng & thu thập
+            for (let i = coins.length - 1; i >= 0; i--) {
+                const c = coins[i];
+                c.y += currentSpeed * dt;
+                c.angle += 4 * dt;
+
+                if (c.y > height + 50) {
+                    coins.splice(i, 1);
+                    continue;
+                }
+
+                const dist = Math.hypot(player.x - c.x, player.y - c.y);
+                if (dist < 52) {
+                    sfx.coin();
+                    score += 1;
+                    updateScoreUI();
+                    createBurst(c.x, c.y, '#facc15', 12);
+                    coins.splice(i, 1);
+                }
+            }
+
+            // Cập nhật hạt hiệu ứng
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function spawnObstacle() {
+            const lane = Math.floor(Math.random() * 3);
+            const x = getLaneX(lane);
+
+            if (currentStage === 1) {
+                // Vòng 1: Cọc tiêu giao thông hoặc vũng dầu
+                const isCone = Math.random() > 0.35;
+                obstacles.push({
+                    type: isCone ? 'cone' : 'oil',
+                    x,
+                    y: -70,
+                    width: 48,
+                    height: 48,
+                    jumpable: false,
+                    destructible: false
+                });
+            } else if (currentStage === 2) {
+                // Vòng 2: Rào chắn ngang (nhảy qua bằng Space) hoặc tảng đá
+                const isBarrier = Math.random() > 0.4;
+                if (isBarrier && Math.random() > 0.45) {
+                    // Xuất hiện rào chắn ở cả 2 làn đường cùng lúc để tăng độ khó
+                    const lanes = [0, 1, 2];
+                    const freeLane = Math.floor(Math.random() * 3);
+                    lanes.forEach(l => {
+                        if (l !== freeLane) {
+                            obstacles.push({
+                                type: 'barrier',
+                                x: getLaneX(l),
+                                y: -70,
+                                width: 95,
+                                height: 36,
+                                jumpable: true,
+                                destructible: false
+                            });
+                        }
+                    });
+                } else {
+                    obstacles.push({
+                        type: isBarrier ? 'barrier' : 'rock',
+                        x,
+                        y: -70,
+                        width: isBarrier ? 95 : 54,
+                        height: isBarrier ? 36 : 54,
+                        jumpable: isBarrier,
+                        destructible: false
+                    });
+                }
+            } else {
+                // Vòng 3: Thùng hàng năng lượng (bắn bằng Space) hoặc xe đối thủ
+                const isCrate = Math.random() > 0.4;
+                if (isCrate && Math.random() > 0.45) {
+                    // Xuất hiện thùng hàng năng lượng ở cả 2 làn đường cùng lúc để tăng độ khó
+                    const lanes = [0, 1, 2];
+                    const freeLane = Math.floor(Math.random() * 3);
+                    lanes.forEach(l => {
+                        if (l !== freeLane) {
+                            obstacles.push({
+                                type: 'crate',
+                                x: getLaneX(l),
+                                y: -90,
+                                width: 64,
+                                height: 64,
+                                jumpable: false,
+                                destructible: true,
+                                ownSpeed: 0
+                            });
+                        }
+                    });
+                } else {
+                    obstacles.push({
+                        type: isCrate ? 'crate' : 'rivalCar',
+                        x,
+                        y: -90,
+                        width: isCrate ? 64 : 56,
+                        height: isCrate ? 64 : 92,
+                        jumpable: false,
+                        destructible: isCrate,
+                        ownSpeed: isCrate ? 0 : 140
+                    });
+                }
+            }
+        }
+
+        function spawnCoin() {
+            const lane = Math.floor(Math.random() * 3);
+            const x = getLaneX(lane);
+            // Tránh đặt sao trùng lên chướng ngại vật vừa sinh
+            const conflict = obstacles.some(o => Math.abs(o.x - x) < 30 && o.y < 80);
+            if (!conflict) {
+                coins.push({
+                    x,
+                    y: -40,
+                    angle: 0
+                });
+            }
+        }
+
+        function createBurst(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 60 + Math.random() * 180;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    color,
+                    size: 4 + Math.random() * 4,
+                    life: 0.35 + Math.random() * 0.25
+                });
+            }
+        }
+
+        /**
+         * HỆ THỐNG VẼ ĐỒ HỌA CANVAS CHÂN THỰC & CHI TIẾT
+         */
+        function draw() {
+            const cfg = STAGES[currentStage];
+            const { roadWidth, roadLeft, laneWidth } = getRoadMetrics();
+
+            ctx.save();
+            // Hiệu ứng rung nhẹ màn hình khi va chạm
+            if (shakeTime > 0) {
+                const dx = (Math.random() - 0.5) * 14;
+                const dy = (Math.random() - 0.5) * 14;
+                ctx.translate(dx, dy);
+            }
+
+            // 1. Nền cỏ / địa hình hai bên đường (dịu mắt, không giật sọc)
+            ctx.fillStyle = cfg.grassColor;
+            ctx.fillRect(0, 0, width, height);
+
+            // Tạo độ sâu nhẹ nhàng ở hai bên mép ngoài để êm mắt học sinh
+            const sideGradLeft = ctx.createLinearGradient(0, 0, roadLeft, 0);
+            sideGradLeft.addColorStop(0, cfg.grassDark);
+            sideGradLeft.addColorStop(1, cfg.grassColor);
+            ctx.fillStyle = sideGradLeft;
+            ctx.fillRect(0, 0, roadLeft, height);
+
+            const sideGradRight = ctx.createLinearGradient(roadLeft + roadWidth, 0, width, 0);
+            sideGradRight.addColorStop(0, cfg.grassColor);
+            sideGradRight.addColorStop(1, cfg.grassDark);
+            ctx.fillStyle = sideGradRight;
+            ctx.fillRect(roadLeft + roadWidth, 0, width - (roadLeft + roadWidth), height);
+
+            // 2. Vẽ cây cối / cảnh vật hai bên đường
+            scenery.forEach(item => {
+                const sx = item.side === -1
+                    ? roadLeft - 48 * item.scale
+                    : roadLeft + roadWidth + 48 * item.scale;
+                if (sx > 10 && sx < width - 10) {
+                    drawSceneryItem(sx, item.y, item.scale, item.type);
+                }
+            });
+
+            // 3. Mặt đường nhựa & lề đường đỏ trắng
+            // Đổ bóng lề đường
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+            ctx.fillRect(roadLeft - 14, 0, roadWidth + 28, height);
+
+            // Lề đường sọc đỏ - trắng cuộn mượt (không nhấp nháy)
+            const curbWidth = 14;
+            const curbSeg = 60;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(roadLeft - curbWidth, 0, curbWidth, height);
+            ctx.fillRect(roadLeft + roadWidth, 0, curbWidth, height);
+
+            ctx.fillStyle = '#ef4444';
+            for (let y = curbOffset - 120; y < height; y += curbSeg * 2) {
+                ctx.fillRect(roadLeft - curbWidth, y, curbWidth, curbSeg);
+                ctx.fillRect(roadLeft + roadWidth, y, curbWidth, curbSeg);
+            }
+
+            // Mặt đường nhựa chính
+            ctx.fillStyle = cfg.roadColor;
+            ctx.fillRect(roadLeft, 0, roadWidth, height);
+
+            // Hiệu ứng ánh đèn neon hai bên mép đường ở Vòng 3
+            if (currentStage === 3) {
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(roadLeft, 0, 4, height);
+                ctx.fillRect(roadLeft + roadWidth - 4, 0, 4, height);
+            }
+
+            // Vạch kẻ phân chia 3 làn đường
+            ctx.strokeStyle = currentStage === 3 ? 'rgba(129, 140, 248, 0.7)' : 'rgba(255, 255, 255, 0.75)';
+            ctx.lineWidth = 4;
+            ctx.setLineDash([36, 44]);
+            ctx.lineDashOffset = -roadOffset;
+
+            for (let i = 1; i <= 2; i++) {
+                const lx = roadLeft + laneWidth * i;
+                ctx.beginPath();
+                ctx.moveTo(lx, 0);
+                ctx.lineTo(lx, height);
+                ctx.stroke();
+            }
+            ctx.setLineDash([]);
+
+            // 4. Vạch đích nếu sắp hoàn thành vòng
+            // 4. Vạch đích hiển thị khi còn 4 giây cuối của vòng
+            if (stageTimeLeft <= 4) {
+                const finishY = player.y - (stageTimeLeft * 120);
+                drawFinishLine(roadLeft, finishY, roadWidth);
+            }
+
+            // 5. Vẽ sao vàng thưởng điểm
+            coins.forEach(c => drawStarCoin(c.x, c.y, c.angle));
+
+            // 6. Vẽ chướng ngại vật
+            obstacles.forEach(obs => drawObstacle(obs));
+
+            // 7. Vẽ tia laser (Vòng 3)
+            lasers.forEach(l => {
+                ctx.save();
+                ctx.fillStyle = '#38bdf8';
+                ctx.shadowColor = '#0284c7';
+                ctx.shadowBlur = 12;
+                ctx.beginPath();
+                ctx.roundRect(l.x - 4, l.y - 18, 8, 36, 4);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(l.x - 1.5, l.y - 14, 3, 28);
+                ctx.restore();
+            });
+
+            // 8. Vẽ siêu xe của học sinh
+            drawPlayerCar();
+
+            // 9. Vẽ hạt hiệu ứng nổ / lấp lánh
+            particles.forEach(p => {
+                ctx.globalAlpha = Math.max(0, p.life * 2);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+        }
+
+        function drawSceneryItem(x, y, scale, type) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+
+            if (currentStage === 3) {
+                // Cột đèn đường phát sáng ban đêm
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(-4, -20, 8, 40);
+                ctx.fillStyle = '#fef08a';
+                ctx.shadowColor = '#facc15';
+                ctx.shadowBlur = 18;
+                ctx.beginPath();
+                ctx.arc(0, -24, 10, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (type === 'tree') {
+                // Bóng cây
+                ctx.fillStyle = 'rgba(0,0,0,0.18)';
+                ctx.beginPath();
+                ctx.ellipse(6, 12, 24, 14, 0, 0, Math.PI * 2);
+                ctx.fill();
+                // Tán lá nhiều tầng
+                ctx.fillStyle = '#15803d';
+                ctx.beginPath();
+                ctx.arc(0, 0, 24, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#16a34a';
+                ctx.beginPath();
+                ctx.arc(-4, -5, 17, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                // Cụm hoa/bụi cỏ trang trí
+                ctx.fillStyle = '#16a34a';
+                ctx.beginPath();
+                ctx.arc(0, 0, 15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath();
+                ctx.arc(-4, -3, 3.5, 0, Math.PI * 2);
+                ctx.arc(5, 2, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawFinishLine(x, y, w) {
+            const sq = 16;
+            const cols = Math.floor(w / sq);
+            for (let r = 0; r < 2; r++) {
+                for (let c = 0; c < cols; c++) {
+                    ctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#0f172a';
+                    ctx.fillRect(x + c * sq, y + r * sq, sq, sq);
+                }
+            }
+        }
+
+        function drawStarCoin(x, y, angle) {
+            ctx.save();
+            ctx.translate(x, y);
+            const scaleX = Math.max(0.3, Math.abs(Math.cos(angle)));
+            ctx.scale(scaleX, 1);
+
+            // Hào quang vàng
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.3)';
+            ctx.beginPath();
+            ctx.arc(0, 0, 22, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Đồng xu tròn
+            ctx.fillStyle = '#facc15';
+            ctx.strokeStyle = '#ca8a04';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Ngôi sao ở giữa
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+                const a = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+                const r = i === 0 ? 8 : 8;
+                ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawObstacle(obs) {
+            ctx.save();
+            ctx.translate(obs.x, obs.y);
+
+            if (obs.type === 'cone') {
+                // Cọc tiêu giao thông cam - trắng chân thực
+                ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                ctx.beginPath();
+                ctx.ellipse(3, 14, 20, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ea580c';
+                ctx.beginPath();
+                ctx.roundRect(-18, 6, 36, 12, 4);
+                ctx.fill();
+
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath();
+                ctx.moveTo(-14, 8);
+                ctx.lineTo(0, -22);
+                ctx.lineTo(14, 8);
+                ctx.closePath();
+                ctx.fill();
+
+                // Vạch phản quang trắng
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(-8, -3);
+                ctx.lineTo(8, -3);
+                ctx.lineTo(10, 2);
+                ctx.lineTo(-10, 2);
+                ctx.closePath();
+                ctx.fill();
+
+            } else if (obs.type === 'oil') {
+                // Vũng dầu loang bóng loáng
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 24, 16, 0.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#6366f1';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(-4, -2, 12, 7, -0.3, 0, Math.PI * 1.4);
+                ctx.stroke();
+
+            } else if (obs.type === 'barrier') {
+                // Rào chắn ngang đường (Vòng 2 - Nhảy qua bằng SPACE)
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.fillRect(-46, 8, 92, 12);
+
+                // Chân trụ
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(-44, -12, 8, 26);
+                ctx.fillRect(36, -12, 8, 26);
+
+                // Thanh ngang sọc vàng đen
+                ctx.fillStyle = '#eab308';
+                ctx.beginPath();
+                ctx.roundRect(-48, -14, 96, 18, 4);
+                ctx.fill();
+
+                ctx.fillStyle = '#1e293b';
+                for (let sx = -40; sx < 40; sx += 24) {
+                    ctx.fillRect(sx, -14, 12, 18);
+                }
+
+                // Nhãn gợi ý nhỏ "SPACE"
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 10px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('NHẢY (SPACE)', 0, -19);
+
+            } else if (obs.type === 'rock') {
+                // Tảng đá sườn đèo
+                ctx.fillStyle = '#64748b';
+                ctx.beginPath();
+                ctx.moveTo(-22, 12);
+                ctx.lineTo(-16, -16);
+                ctx.lineTo(4, -22);
+                ctx.lineTo(24, -6);
+                ctx.lineTo(18, 16);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.beginPath();
+                ctx.moveTo(-12, -12);
+                ctx.lineTo(2, -18);
+                ctx.lineTo(8, -4);
+                ctx.lineTo(-8, 0);
+                ctx.closePath();
+                ctx.fill();
+
+            } else if (obs.type === 'crate') {
+                // Thùng hàng năng lượng (Vòng 3 - Bắn phá bằng SPACE)
+                ctx.fillStyle = '#d97706';
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(-28, -28, 56, 56, 8);
+                ctx.fill();
+                ctx.stroke();
+
+                // Chữ X năng lượng
+                ctx.beginPath();
+                ctx.moveTo(-18, -18);
+                ctx.lineTo(18, 18);
+                ctx.moveTo(18, -18);
+                ctx.lineTo(-18, 18);
+                ctx.stroke();
+
+                ctx.fillStyle = '#fef08a';
+                ctx.font = 'bold 10px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('BẮN (SPACE)', 0, -33);
+
+            } else if (obs.type === 'rivalCar') {
+                // Xe đua đối thủ màu xanh dương
+                drawCarBody(0, 0, 54, 90, '#2563eb', '#1d4ed8', false);
+            }
+
+            ctx.restore();
+        }
+
+        function drawPlayerCar() {
+            // Nhấp nháy nhẹ khi đang trong trạng thái miễn nhiễm sau va chạm
+            if (player.invincible > 0 && Math.floor(player.invincible * 12) % 2 === 0) {
+                ctx.globalAlpha = 0.55;
+            }
+
+            ctx.save();
+            // Bóng đổ dưới mặt đường (tách rời khi xe nhảy cao)
+            const shadowScale = Math.max(0.65, 1 - player.z / 220);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(player.x + 6, player.y + 10, 30 * shadowScale, 48 * shadowScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Nâng vị trí xe theo độ cao nhảy z
+            const jumpScale = 1 + player.z / 240;
+            ctx.translate(player.x, player.y - player.z);
+            ctx.rotate(player.tilt);
+            ctx.scale(jumpScale, jumpScale);
+
+            // Vẽ thân siêu xe thể thao màu đỏ rực
+            drawCarBody(0, 0, player.width, player.height, '#ef4444', '#b91c1c', true);
+
+            // Tia lửa ống xả phía sau khi tăng tốc
+            if (keys.ArrowUp || currentStage === 3) {
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.moveTo(-12, 48);
+                ctx.lineTo(-8, 62 + Math.random() * 10);
+                ctx.lineTo(-4, 48);
+                ctx.moveTo(4, 48);
+                ctx.lineTo(8, 62 + Math.random() * 10);
+                ctx.lineTo(12, 48);
+                ctx.fill();
+            }
+
+            ctx.restore();
+            ctx.globalAlpha = 1;
+        }
+
+        function drawCarBody(x, y, w, h, mainColor, darkColor, isPlayer) {
+            const hw = w / 2;
+            const hh = h / 2;
+
+            // 4 bánh xe cao su đen
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.roundRect(-hw - 5, -hh + 12, 7, 20, 3);
+            ctx.roundRect(hw - 2, -hh + 12, 7, 20, 3);
+            ctx.roundRect(-hw - 5, hh - 32, 7, 22, 3);
+            ctx.roundRect(hw - 2, hh - 32, 7, 22, 3);
+            ctx.fill();
+
+            // Khung gầm & Thân xe khí động học
+            ctx.fillStyle = mainColor;
+            ctx.beginPath();
+            ctx.roundRect(-hw, -hh, w, h, 14);
+            ctx.fill();
+
+            // Sọc thể thao giữa nắp capo
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(-5, -hh + 2, 3, h - 6);
+            ctx.fillRect(2, -hh + 2, 3, h - 6);
+
+            // Kính chắn gió trước & sau
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.roundRect(-hw + 6, -hh + 18, w - 12, 22, 6);
+            ctx.roundRect(-hw + 8, hh - 26, w - 16, 14, 4);
+            ctx.fill();
+
+            // Ánh phản chiếu trên kính
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            ctx.beginPath();
+            ctx.moveTo(-hw + 10, -hh + 20);
+            ctx.lineTo(-4, -hh + 20);
+            ctx.lineTo(-10, -hh + 36);
+            ctx.lineTo(-hw + 10, -hh + 36);
+            ctx.closePath();
+            ctx.fill();
+
+            // Đèn pha trước chiếu sáng
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.ellipse(-hw + 9, -hh + 4, 5, 3, 0, 0, Math.PI * 2);
+            ctx.ellipse(hw - 9, -hh + 4, 5, 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Ánh sáng đèn pha chiếu xuống mặt đường (đặc biệt rõ ở Vòng 3)
+            if (isPlayer && currentStage === 3) {
+                const grad = ctx.createLinearGradient(0, -hh, 0, -hh - 130);
+                grad.addColorStop(0, 'rgba(254, 240, 138, 0.45)');
+                grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(-hw + 6, -hh);
+                ctx.lineTo(-hw - 26, -hh - 130);
+                ctx.lineTo(hw + 26, -hh - 130);
+                ctx.lineTo(hw - 6, -hh);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Cánh lướt gió đuôi xe
+            ctx.fillStyle = darkColor;
+            ctx.beginPath();
+            ctx.roundRect(-hw - 2, hh - 8, w + 4, 7, 3);
+            ctx.fill();
+        }
+
+        /**
+         * VÒNG LẶP CHÍNH CỦA GAME
+         */
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            if (isPlaying && !isPaused) {
+                update(dt);
+            }
+            draw();
+
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        // Khởi tạo ban đầu khi tải trang
+        window.onload = function () {
+            resizeCanvas();
+            initScenery();
+            draw();
+        };
+    </script>
+</body>
+</html>
