@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thám Tử Nhí Truy Tìm Kho Báu - Tin Học Lớp 2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Quicksand', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(160deg, #fef3c7 0%, #fde68a 45%, #fed7aa 100%);
+      color: #1e293b;
+    }
+    .game-shell {
+      height: 100vh;
+      max-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .btn-glossy {
+      box-shadow: 0 6px 0 #b45309, 0 12px 24px rgba(180, 83, 9, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-glossy:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 #b45309, 0 16px 28px rgba(180, 83, 9, 0.4);
+    }
+    .btn-glossy:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #b45309, 0 4px 10px rgba(180, 83, 9, 0.28);
+    }
+
+    /* Thẻ lật Vòng 1 */
+    .mem-card {
+      transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+      cursor: pointer;
+    }
+    .mem-card:hover:not(.matched):not(.flipped) {
+      transform: translateY(-3px) scale(1.04);
+    }
+    .mem-card.flipped {
+      background: #ffffff;
+      border-color: #f59e0b;
+    }
+    .mem-card.matched {
+      background: #d1fae5;
+      border-color: #10b981;
+      transform: scale(0.96);
+      opacity: 0.9;
+      cursor: default;
+    }
+
+    /* Ô mê cung Vòng 2 */
+    .maze-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.85rem;
+      font-size: 2rem;
+      transition: background-color 0.15s ease;
+    }
+
+    .shake {
+      animation: shake 0.35s ease-in-out !important;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .pop-in {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.86); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .confetti-emoji {
+      position: fixed;
+      pointer-events: none;
+      z-index: 120;
+      font-size: 28px;
+      animation: confettiFly 0.85s ease-out forwards;
+    }
+    @keyframes confettiFly {
+      0% { transform: translate(0, 0) scale(0.8); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(1.2) rotate(20deg); opacity: 0; }
+    }
+    .input-kb {
+      user-select: text !important;
+      -webkit-user-select: text !important;
+    }
+    .emoji-shadow {
+      filter: drop-shadow(0 5px 8px rgba(15, 23, 42, 0.18));
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+
+    <!-- ===== HEADER HUD ===== -->
+    <header id="hudBar" class="hidden relative z-30 px-3 sm:px-5 py-2 bg-white/92 backdrop-blur border-b-4 border-amber-400 shadow-sm">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <div id="pill-r1" class="px-2.5 py-1 rounded-full text-xs sm:text-sm font-extrabold flex items-center gap-1 border-2">
+            <span>🃏 Vòng 1</span><span id="badge-r1" class="text-[11px] bg-white px-1.5 rounded-full">0/3</span>
+          </div>
+          <span class="text-amber-500 font-extrabold">➜</span>
+          <div id="pill-r2" class="px-2.5 py-1 rounded-full text-xs sm:text-sm font-extrabold flex items-center gap-1 border-2">
+            <span>🧭 Vòng 2</span><span id="badge-r2" class="text-[11px] bg-white/70 px-1.5 rounded-full">0/6</span>
+          </div>
+          <span class="text-amber-500 font-extrabold">➜</span>
+          <div id="pill-r3" class="px-2.5 py-1 rounded-full text-xs sm:text-sm font-extrabold flex items-center gap-1 border-2">
+            <span>💎 Vòng 3</span><span id="badge-r3" class="text-[11px] bg-white/70 px-1.5 rounded-full">0/12</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="flex items-center gap-1 bg-amber-100 border-2 border-amber-400 px-3 py-1 rounded-full">
+            <span>⭐</span>
+            <span id="scoreDisplay" class="text-amber-900 font-extrabold text-base">0</span>
+          </div>
+          <div id="timerBox" class="flex items-center gap-1.5 bg-sky-100 border-2 border-sky-400 px-3 py-1 rounded-full">
+            <span>⏰</span>
+            <span id="timerDisplay" class="text-sky-900 font-extrabold text-base tabular-nums">07:00</span>
+          </div>
+          <button id="muteBtn" type="button" class="w-9 h-9 rounded-full bg-amber-100 border-2 border-amber-400 hover:bg-amber-200 text-lg cursor-pointer" title="Bật/Tắt âm thanh">🔊</button>
+        </div>
+      </div>
+
+      <div class="max-w-6xl mx-auto mt-1.5 flex items-center gap-2">
+        <div class="flex-1 h-2.5 bg-amber-100 rounded-full overflow-hidden border border-amber-300">
+          <div id="progressBar" class="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+        </div>
+        <span id="progressText" class="text-xs font-extrabold text-amber-900 whitespace-nowrap">0%</span>
+      </div>
+    </header>
+
+    <!-- ===== NỘI DUNG CHÍNH ===== -->
+    <main class="relative z-20 flex-1 flex items-center justify-center p-2 sm:p-4 overflow-hidden">
+
+      <!-- 1. MÀN HÌNH BẮT ĐẦU -->
+      <section id="startScreen" class="w-full max-w-4xl bg-white/95 rounded-[2rem] border-4 border-amber-400 shadow-2xl p-5 sm:p-7 text-center pop-in relative">
+        <button id="startMuteBtn" type="button" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-amber-100 border-2 border-amber-400 hover:bg-amber-200 text-xl cursor-pointer" title="Bật/Tắt âm thanh">🔊</button>
+
+        <div class="inline-flex items-center gap-2 bg-amber-100 text-amber-900 border-2 border-amber-400 px-4 py-1 rounded-full text-xs sm:text-sm font-extrabold mb-2">
+          🕵️ TIN HỌC LỚP 2 • PHIÊN BẢN MỚI • 7 PHÚT
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-extrabold text-amber-800 tracking-tight mb-2">
+          Thám Tử Nhí Truy Tìm Kho Báu
+        </h1>
+        <div class="text-4xl sm:text-5xl tracking-wider mb-3 emoji-shadow">
+          🕵️ 🗺️ 🧭 💎 👑 🏆
+        </div>
+        <p class="text-slate-600 text-sm sm:text-base font-semibold mb-5">
+          Khám phá 3 thử thách hoàn toàn mới trong <span class="text-rose-600 font-extrabold">7 phút</span> để mở rương kho báu!
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6 text-left">
+          <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-3.5">
+            <div class="font-extrabold text-sky-800 text-base mb-1">🃏 Vòng 1: Lật Thẻ Trí Nhớ</div>
+            <div class="text-xs font-extrabold text-sky-600 mb-1">3 bàn (6 – 8 – 10 cặp) • Nhấp chuột</div>
+            <p class="text-xs text-slate-600 font-semibold">Mở các tấm thẻ kho báu để tìm đúng <b>cặp hình giống nhau</b>!</p>
+          </div>
+          <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3.5">
+            <div class="font-extrabold text-emerald-800 text-base mb-1">🧭 Vòng 2: Vượt Mê Cung</div>
+            <div class="text-xs font-extrabold text-emerald-600 mb-1">6 màn (5×5 đến 9×9) • Phím mũi tên</div>
+            <p class="text-xs text-slate-600 font-semibold">Dùng 4 phím <b>↑ ↓ ← →</b> trên bàn phím để dẫn thám tử tới rương vàng!</p>
+          </div>
+          <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3.5">
+            <div class="font-extrabold text-amber-800 text-base mb-1">💎 Vòng 3: Giải Mã Kho Báu</div>
+            <div class="text-xs font-extrabold text-amber-600 mb-1">12 câu • Bàn phím vật lý</div>
+            <p class="text-xs text-slate-600 font-semibold">Gõ đúng từ vựng / phép tính (nhớ <b>Shift</b>, xóa bằng Backspace) rồi nhấn <b>Enter</b>.</p>
+          </div>
+        </div>
+
+        <button id="startBtn" type="button" class="btn-glossy bg-gradient-to-b from-amber-400 to-amber-500 text-amber-950 font-extrabold text-lg sm:text-xl px-12 py-3.5 rounded-full cursor-pointer">
+          🗺️ Bắt đầu phiêu lưu
+        </button>
+      </section>
+
+      <!-- 2. MÀN HÌNH CHƠI GAME -->
+      <section id="gameScreen" class="hidden w-full max-w-5xl h-full max-h-[calc(100vh-92px)] flex flex-col justify-between bg-white/95 rounded-[2rem] border-4 border-amber-400 shadow-2xl p-3 sm:p-5 overflow-hidden">
+
+        <div class="flex flex-col items-center text-center gap-1">
+          <div id="roundBanner" class="inline-flex items-center gap-2 px-4 py-1 rounded-full text-xs sm:text-sm font-extrabold border-2"></div>
+          <h2 id="questionTitle" class="text-lg sm:text-2xl font-extrabold text-slate-800 leading-snug"></h2>
+          <p id="instructionHint" class="text-xs sm:text-sm font-bold text-amber-800 bg-amber-50 border border-amber-300 px-3 py-0.5 rounded-full"></p>
+        </div>
+
+        <!-- VÒNG 1: LẬT THẺ TÌM CẶP -->
+        <div id="round1Area" class="hidden flex-1 flex items-center justify-center my-2">
+          <div id="memoryGrid" class="grid grid-cols-4 gap-3 sm:gap-4 w-full max-w-xl"></div>
+        </div>
+
+        <!-- VÒNG 2: MÊ CUNG PHÍM MŨI TÊN -->
+        <div id="round2Area" class="hidden flex-1 flex flex-col items-center justify-center gap-3 my-2">
+          <div id="mazeBoard" class="grid gap-1.5 sm:gap-2 bg-amber-100 border-4 border-amber-400 p-2.5 sm:p-3 rounded-3xl shadow-inner"></div>
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-600">
+            <span>Phím điều khiển:</span>
+            <kbd class="px-2 py-0.5 bg-white rounded border-2 border-slate-300 shadow-sm">←</kbd>
+            <kbd class="px-2 py-0.5 bg-white rounded border-2 border-slate-300 shadow-sm">↑</kbd>
+            <kbd class="px-2 py-0.5 bg-white rounded border-2 border-slate-300 shadow-sm">↓</kbd>
+            <kbd class="px-2 py-0.5 bg-white rounded border-2 border-slate-300 shadow-sm">→</kbd>
+          </div>
+        </div>
+
+        <!-- VÒNG 3: GÕ MẬT MÃ BÀN PHÍM -->
+        <div id="round3Area" class="hidden flex-1 flex flex-col items-center justify-center gap-3 my-2">
+          <div class="bg-amber-50 border-4 border-amber-300 rounded-[2rem] px-8 py-5 flex flex-col items-center gap-2 shadow-inner">
+            <div id="r3Icon" class="text-6xl emoji-shadow">🧰</div>
+            <div id="r3Clue" class="text-3xl sm:text-5xl font-extrabold text-amber-900 tracking-wide"></div>
+          </div>
+
+          <input id="r3Input" type="text" autocomplete="off" spellcheck="false"
+            placeholder="Gõ mật mã..."
+            class="input-kb w-60 sm:w-72 text-center text-2xl sm:text-3xl font-extrabold text-slate-800 bg-white border-4 border-amber-400 focus:border-emerald-500 rounded-2xl py-2.5 px-4 outline-none shadow-md" />
+
+          <div class="flex items-center gap-2 flex-wrap justify-center text-xs sm:text-sm font-bold text-slate-600">
+            <span id="r3HintBadge" class="bg-sky-100 text-sky-800 border border-sky-300 px-3 py-0.5 rounded-full">Gõ bằng bàn phím thật</span>
+            <span>• <kbd class="px-1.5 py-0.5 bg-slate-200 rounded">Backspace</kbd> để xóa • <kbd class="px-1.5 py-0.5 bg-emerald-200 text-emerald-900 rounded">Enter</kbd> để mở rương</span>
+          </div>
+        </div>
+
+        <!-- Thanh phản hồi -->
+        <div class="flex items-center justify-between gap-3 pt-2 border-t-2 border-amber-100">
+          <div id="feedbackToast" class="min-h-[34px] flex items-center px-4 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-slate-100 text-slate-600">
+            Sẵn sàng đi tìm kho báu!
+          </div>
+          <div class="text-xl sm:text-2xl tracking-wider emoji-shadow">🃏 🧭 💎</div>
+        </div>
+      </section>
+
+      <!-- 3. MODAL CHUYỂN VÒNG -->
+      <div id="transitionModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] border-4 border-amber-400 shadow-2xl p-6 max-w-md w-full text-center pop-in">
+          <div id="transEmoji" class="text-6xl mb-2 emoji-shadow">🎉</div>
+          <h3 id="transTitle" class="text-2xl font-extrabold text-amber-800 mb-2"></h3>
+          <p id="transDesc" class="text-slate-600 font-semibold text-sm sm:text-base mb-5"></p>
+          <button id="transBtn" type="button" class="btn-glossy bg-gradient-to-b from-amber-400 to-amber-500 text-amber-950 font-extrabold text-lg px-9 py-2.5 rounded-full cursor-pointer">
+            Tiếp tục ➜
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. MÀN HÌNH KẾT THÚC -->
+      <section id="endScreen" class="hidden w-full max-w-2xl bg-white/95 rounded-[2rem] border-4 border-amber-400 shadow-2xl p-6 sm:p-8 text-center pop-in">
+        <div id="endTrophy" class="text-7xl mb-2 emoji-shadow">🏆</div>
+        <h2 id="endTitle" class="text-2xl sm:text-3xl font-extrabold text-amber-800 mb-1">Chúc mừng thám tử nhí!</h2>
+        <p id="endSubtitle" class="text-slate-600 font-semibold text-sm sm:text-base mb-4"></p>
+        <div id="endStars" class="text-4xl mb-4 tracking-widest">⭐⭐⭐</div>
+
+        <div class="grid grid-cols-3 gap-3 mb-6">
+          <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3">
+            <div class="text-xs font-extrabold text-amber-700">ĐIỂM SỐ</div>
+            <div id="endScore" class="text-2xl sm:text-3xl font-extrabold text-amber-900">0</div>
+          </div>
+          <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3">
+            <div class="text-xs font-extrabold text-emerald-700">TIẾN ĐỘ</div>
+            <div id="endCorrect" class="text-2xl sm:text-3xl font-extrabold text-emerald-900">100%</div>
+          </div>
+          <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-3">
+            <div class="text-xs font-extrabold text-sky-700">THỜI GIAN CÒN</div>
+            <div id="endTime" class="text-2xl sm:text-3xl font-extrabold text-sky-900">00:00</div>
+          </div>
+        </div>
+
+        <button id="replayBtn" type="button" class="btn-glossy bg-gradient-to-b from-amber-400 to-amber-500 text-amber-950 font-extrabold text-lg px-10 py-3 rounded-full cursor-pointer">
+          🔄 Chơi lại
+        </button>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /* ============================================================
+       1. ÂM THANH WEB AUDIO API
+    ============================================================ */
+    let audioCtx = null;
+    let isMuted = false;
+
+    function getAudioCtx() {
+      if (isMuted) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      const icon = isMuted ? '🔇' : '🔊';
+      if (el('muteBtn')) el('muteBtn').textContent = icon;
+      if (el('startMuteBtn')) el('startMuteBtn').textContent = icon;
+    }
+
+    function playFlip() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.09);
+    }
+
+    function playSuccess() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [587.33, 783.99, 1046.5].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.06);
+        gain.gain.setValueAtTime(0.16, now + i * 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.28);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + i * 0.06); osc.stop(now + i * 0.06 + 0.3);
+      });
+    }
+
+    function playError() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.linearRampToValueAtTime(135, now + 0.16);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.2);
+    }
+
+    function playFanfare() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.1);
+        gain.gain.setValueAtTime(0.2, now + i * 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.45);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + i * 0.1); osc.stop(now + i * 0.1 + 0.5);
+      });
+    }
+
+    function spawnConfetti(x, y) {
+      const icons = ['💎', '⭐', '✨', '👑', '🎉'];
+      for (let i = 0; i < 8; i++) {
+        const sp = document.createElement('div');
+        sp.className = 'confetti-emoji';
+        sp.textContent = icons[Math.floor(Math.random() * icons.length)];
+        const angle = (Math.PI * 2 * i) / 8 + Math.random() * 0.4;
+        const dist = 55 + Math.random() * 60;
+        sp.style.left = `${x}px`;
+        sp.style.top = `${y}px`;
+        sp.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+        sp.style.setProperty('--dy', `${Math.sin(angle) * dist - 16}px`);
+        document.body.appendChild(sp);
+        setTimeout(() => sp.remove(), 900);
+      }
+    }
+
+    /* ============================================================
+       2. DỮ LIỆU 3 VÒNG
+    ============================================================ */
+    const MEMORY_LEVELS = [
+      // Màn 1: 6 cặp (12 thẻ)
+      ['💎', '👑', '🗺️', '🔑', '🏆', '⭐'],
+      // Màn 2: 8 cặp (16 thẻ)
+      ['🐶', '🐱', '🐰', '🐼', '🦊', '🦁', '🐸', '🐵'],
+      // Màn 3: 10 cặp (20 thẻ)
+      ['🍎', '🍌', '🍇', '🍊', '🍓', '🍉', '🍒', '🍍', '🥭', '🥝']
+    ];
+
+    // Mê cung: 0 = đường đi, 1 = chướng ngại vật (cây, đá, xương rồng...), 2 = kho báu
+    const OBSTACLES = ['🌲', '🌳', '🌵', '⛰️', '🍄'];
+    const MAZE_LEVELS = [
+      // Màn 1: 5x5 (kho báu góc trên cùng bên phải)
+      {
+        start: [0, 0],
+        grid: [
+          [0, 1, 0, 0, 2],
+          [0, 1, 0, 1, 1],
+          [0, 0, 0, 0, 0],
+          [1, 1, 0, 1, 0],
+          [0, 0, 0, 0, 0]
+        ]
+      },
+      // Màn 2: 6x6 (kho báu góc dưới cùng bên phải)
+      {
+        start: [0, 0],
+        grid: [
+          [0, 0, 1, 0, 0, 0],
+          [1, 0, 1, 0, 1, 0],
+          [0, 0, 0, 0, 1, 0],
+          [0, 1, 1, 1, 1, 0],
+          [0, 0, 0, 0, 1, 0],
+          [1, 1, 1, 0, 0, 2]
+        ]
+      },
+      // Màn 3: 7x7 (kho báu góc dưới cùng bên trái)
+      {
+        start: [0, 0],
+        grid: [
+          [0, 1, 0, 0, 0, 1, 0],
+          [0, 1, 0, 1, 0, 1, 0],
+          [0, 0, 0, 1, 0, 0, 0],
+          [1, 1, 0, 1, 1, 1, 0],
+          [0, 0, 0, 0, 0, 1, 0],
+          [0, 1, 1, 1, 0, 1, 0],
+          [2, 0, 0, 1, 0, 0, 0]
+        ]
+      },
+      // Màn 4: 8x8 (kho báu góc trên cùng bên phải)
+      {
+        start: [0, 0],
+        grid: [
+          [0, 1, 0, 0, 0, 1, 0, 2],
+          [0, 1, 0, 1, 0, 1, 0, 1],
+          [0, 0, 0, 1, 0, 0, 0, 0],
+          [1, 1, 0, 1, 1, 1, 1, 0],
+          [0, 0, 0, 0, 0, 0, 1, 0],
+          [0, 1, 1, 1, 1, 0, 1, 0],
+          [0, 1, 0, 0, 0, 0, 1, 0],
+          [0, 0, 0, 1, 1, 0, 0, 0]
+        ]
+      },
+      // Màn 5: 9x9 (kho báu góc dưới cùng bên phải)
+      {
+        start: [0, 0],
+        grid: [
+          [0, 0, 0, 1, 0, 0, 0, 1, 0],
+          [1, 1, 0, 1, 0, 1, 0, 1, 0],
+          [0, 0, 0, 0, 0, 1, 0, 0, 0],
+          [0, 1, 1, 1, 1, 1, 1, 1, 0],
+          [0, 0, 0, 0, 0, 0, 0, 1, 0],
+          [1, 1, 1, 0, 1, 1, 0, 1, 0],
+          [0, 0, 0, 0, 1, 0, 0, 0, 0],
+          [0, 1, 1, 1, 1, 0, 1, 1, 0],
+          [0, 0, 0, 0, 0, 0, 1, 0, 2]
+        ]
+      },
+      // Màn 6: 9x9 khó hơn (kho báu góc trên cùng bên phải)
+      {
+        start: [0, 0],
+        grid: [
+          [0, 1, 0, 0, 0, 1, 0, 0, 2],
+          [0, 1, 0, 1, 0, 1, 0, 1, 1],
+          [0, 0, 0, 1, 0, 0, 0, 0, 0],
+          [1, 1, 0, 1, 1, 1, 1, 1, 0],
+          [0, 0, 0, 0, 0, 0, 0, 1, 0],
+          [0, 1, 1, 1, 0, 1, 0, 1, 0],
+          [0, 1, 0, 0, 0, 1, 0, 0, 0],
+          [0, 1, 0, 1, 1, 1, 1, 1, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0]
+        ]
+      }
+    ];
+
+    const CODE_QUESTIONS = [
+      { icon: '🧮', clue: '4 + 5 = ?', answer: '9', hint: 'Gõ kết quả bằng phím số' },
+      { icon: '🧮', clue: '9 + 6 = ?', answer: '15', hint: 'Gõ kết quả bằng phím số' },
+      { icon: '🧮', clue: '9 + 8 = ?', answer: '17', hint: 'Gõ kết quả bằng phím số' },
+      { icon: '🧮', clue: '29 + 5 = ?', answer: '34', hint: 'Gõ kết quả bằng phím số' },
+      { icon: '🔑', clue: 'Key', answer: 'Key', hint: 'Nhớ giữ Shift để gõ chữ K hoa!' },
+      { icon: '🗺️', clue: 'Map', answer: 'Map', hint: 'Nhớ giữ Shift để gõ chữ M hoa!' },
+      { icon: '👑', clue: 'King', answer: 'King', hint: 'Nhớ giữ Shift để gõ chữ K hoa!' },
+      { icon: '☀️', clue: 'Sun', answer: 'Sun', hint: 'Nhớ giữ Shift để gõ chữ S hoa!' },
+      { icon: '🐱', clue: 'Cat', answer: 'Cat', hint: 'Nhớ giữ Shift để gõ chữ C hoa!' },
+      { icon: '🐶', clue: 'Dog', answer: 'Dog', hint: 'Nhớ giữ Shift để gõ chữ D hoa!' },
+      { icon: '💎', clue: 'Gem', answer: 'Gem', hint: 'Nhớ giữ Shift để gõ chữ G hoa!' },
+      { icon: '🏆', clue: 'Win', answer: 'Win', hint: 'Nhớ giữ Shift để gõ chữ W hoa!' }
+    ];
+
+    /* ============================================================
+       3. TRẠNG THÁI CHUNG
+    ============================================================ */
+    const TOTAL_TIME = 420; // 7 phút
+    const TOTAL_STEPS = 3 + 6 + 12; // 21 bước
+    let timeLeft = TOTAL_TIME;
+    let timerInterval = null;
+    let currentRound = 1;
+    let r1Level = 0;
+    let r2Level = 0;
+    let r3Index = 0;
+    let score = 0;
+    let playerPos = [0, 0];
+    let locked = false;
+
+    const el = id => document.getElementById(id);
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function setFeedback(text, type = 'info') {
+      const toast = el('feedbackToast');
+      const styles = {
+        info: 'bg-slate-100 text-slate-700',
+        ok: 'bg-emerald-100 text-emerald-800 border border-emerald-400',
+        err: 'bg-rose-100 text-rose-800 border border-rose-400'
+      };
+      toast.className = `min-h-[34px] flex items-center px-4 py-1 rounded-full text-xs sm:text-sm font-extrabold ${styles[type] || styles.info}`;
+      toast.textContent = text;
+    }
+
+    function updateHUD() {
+      el('scoreDisplay').textContent = score;
+      el('timerDisplay').textContent = formatTime(Math.max(0, timeLeft));
+
+      const doneR1 = currentRound > 1 ? 3 : r1Level;
+      const doneR2 = currentRound > 2 ? 6 : (currentRound === 2 ? r2Level : 0);
+      const doneR3 = currentRound === 3 ? r3Index : 0;
+      const doneAll = doneR1 + doneR2 + doneR3;
+      const pct = Math.min(100, Math.round((doneAll / TOTAL_STEPS) * 100));
+
+      el('badge-r1').textContent = `${doneR1}/3`;
+      el('badge-r2').textContent = `${doneR2}/6`;
+      el('badge-r3').textContent = `${doneR3}/12`;
+
+      el('pill-r1').className = `px-2.5 py-1 rounded-full text-xs sm:text-sm font-extrabold flex items-center gap-1 border-2 ${currentRound === 1 ? 'border-sky-500 bg-sky-100 text-sky-900' : 'border-emerald-400 bg-emerald-100 text-emerald-800'}`;
+      el('pill-r2').className = `px-2.5 py-1 rounded-full text-xs sm:text-sm font-extrabold flex items-center gap-1 border-2 ${currentRound === 2 ? 'border-emerald-500 bg-emerald-100 text-emerald-900' : (currentRound > 2 ? 'border-emerald-400 bg-emerald-100 text-emerald-800' : 'border-slate-300 bg-slate-100 text-slate-400')}`;
+      el('pill-r3').className = `px-2.5 py-1 rounded-full text-xs sm:text-sm font-extrabold flex items-center gap-1 border-2 ${currentRound === 3 ? 'border-amber-500 bg-amber-100 text-amber-900' : 'border-slate-300 bg-slate-100 text-slate-400'}`;
+
+      el('progressBar').style.width = `${pct}%`;
+      el('progressText').textContent = `${pct}%`;
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        if (timeLeft <= 30) el('timerBox').classList.add('animate-pulse');
+        el('timerDisplay').textContent = formatTime(Math.max(0, timeLeft));
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          finishGame(true);
+        }
+      }, 1000);
+    }
+
+    function startGame() {
+      getAudioCtx();
+      timeLeft = TOTAL_TIME;
+      currentRound = 1;
+      r1Level = 0;
+      r2Level = 0;
+      r3Index = 0;
+      score = 0;
+      locked = false;
+
+      el('timerBox').classList.remove('animate-pulse');
+      el('startScreen').classList.add('hidden');
+      el('endScreen').classList.add('hidden');
+      el('hudBar').classList.remove('hidden');
+      el('gameScreen').classList.remove('hidden');
+
+      updateHUD();
+      startTimer();
+      renderStage();
+    }
+
+    function renderStage() {
+      locked = false;
+      el('round1Area').classList.add('hidden');
+      el('round2Area').classList.add('hidden');
+      el('round3Area').classList.add('hidden');
+      updateHUD();
+
+      if (currentRound === 1) {
+        if (r1Level >= MEMORY_LEVELS.length) {
+          showTransition('🧭', 'Hoàn thành Vòng 1!', 'Tuyệt vời! Mở khóa Vòng 2: Dùng 4 phím mũi tên ↑ ↓ ← → vượt mê cung tìm kho báu.', () => {
+            currentRound = 2; r2Level = 0; renderStage();
+          });
+          return;
+        }
+        renderMemoryLevel(MEMORY_LEVELS[r1Level]);
+      } else if (currentRound === 2) {
+        if (r2Level >= MAZE_LEVELS.length) {
+          showTransition('💎', 'Hoàn thành Vòng 2!', 'Xuất sắc! Mở khóa Vòng 3: Gõ mật mã bằng bàn phím vật lý để mở rương vàng!', () => {
+            currentRound = 3; r3Index = 0; renderStage();
+          });
+          return;
+        }
+        renderMazeLevel(MAZE_LEVELS[r2Level]);
+      } else if (currentRound === 3) {
+        if (r3Index >= CODE_QUESTIONS.length) {
+          clearInterval(timerInterval);
+          finishGame(false);
+          return;
+        }
+        renderCodeQuestion(CODE_QUESTIONS[r3Index]);
+      }
+    }
+
+    function showTransition(emoji, title, desc, onNext) {
+      playFanfare();
+      el('transEmoji').textContent = emoji;
+      el('transTitle').textContent = title;
+      el('transDesc').textContent = desc;
+      el('transitionModal').classList.remove('hidden');
+      el('transBtn').onclick = () => {
+        el('transitionModal').classList.add('hidden');
+        onNext();
+      };
+    }
+
+    function finishGame(timeOut) {
+      el('gameScreen').classList.add('hidden');
+      el('hudBar').classList.add('hidden');
+      el('endScreen').classList.remove('hidden');
+
+      const doneAll = (currentRound > 1 ? 3 : r1Level) + (currentRound > 2 ? 6 : (currentRound === 2 ? r2Level : 0)) + (currentRound === 3 ? r3Index : 0);
+      const pct = Math.min(100, Math.round((doneAll / TOTAL_STEPS) * 100));
+
+      el('endTrophy').textContent = timeOut ? '⏰' : '🏆';
+      el('endTitle').textContent = timeOut ? 'Hết giờ rồi!' : 'Chúc mừng thám tử nhí!';
+      el('endSubtitle').textContent = timeOut
+        ? 'Em đã cố gắng rất tốt! Chơi lại để mở trọn vẹn rương kho báu nhé.'
+        : 'Em đã vượt qua cả 3 vòng và tìm thấy kho báu!';
+      el('endScore').textContent = score;
+      el('endCorrect').textContent = `${pct}%`;
+      el('endTime').textContent = formatTime(Math.max(0, timeLeft));
+      el('endStars').textContent = '⭐'.repeat(pct >= 90 ? 3 : (pct >= 60 ? 2 : 1));
+      playFanfare();
+    }
+
+    /* ============================================================
+       4. VÒNG 1: LẬT THẺ TÌM CẶP GIỐNG NHAU
+    ============================================================ */
+    function renderMemoryLevel(icons) {
+      el('roundBanner').className = 'inline-flex items-center gap-2 px-4 py-1 rounded-full text-xs sm:text-sm font-extrabold border-2 bg-sky-100 border-sky-400 text-sky-900';
+      el('roundBanner').textContent = `🃏 VÒNG 1: LẬT THẺ TRÍ NHỚ • BÀN ${r1Level + 1}/3 (${icons.length} cặp)`;
+      el('questionTitle').textContent = 'Tìm tất cả các cặp hình giống nhau!';
+      el('instructionHint').textContent = 'Thao tác: Nhấp chuột trái để mở từng cặp 2 tấm thẻ';
+      el('round1Area').classList.remove('hidden');
+
+      const grid = el('memoryGrid');
+      grid.innerHTML = '';
+
+      // Tự động chỉnh số cột & chiều cao thẻ cho 6, 8, 10 cặp luôn vừa màn hình
+      if (icons.length === 6) {
+        grid.className = 'grid grid-cols-4 gap-3 sm:gap-4 w-full max-w-xl';
+      } else if (icons.length === 8) {
+        grid.className = 'grid grid-cols-4 gap-2.5 sm:gap-3 w-full max-w-xl';
+      } else {
+        grid.className = 'grid grid-cols-5 gap-2 sm:gap-2.5 w-full max-w-2xl';
+      }
+      const cardHeightClass = icons.length === 10
+        ? 'h-16 sm:h-[72px] text-3xl sm:text-4xl'
+        : (icons.length === 8 ? 'h-16 sm:h-20 text-3xl sm:text-4xl' : 'h-20 sm:h-24 text-4xl sm:text-5xl');
+
+      const deck = shuffle([...icons, ...icons]);
+      let firstCard = null;
+      let secondCard = null;
+      let matchedPairs = 0;
+
+      deck.forEach(emoji => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.dataset.emoji = emoji;
+        card.className = `mem-card ${cardHeightClass} rounded-2xl bg-orange-200 border-4 border-orange-300 font-extrabold text-slate-800 shadow-md flex items-center justify-center pop-in`;
+        card.textContent = '';
+
+        card.addEventListener('click', () => {
+          if (locked || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+          playFlip();
+          card.classList.add('flipped');
+          card.textContent = emoji;
+
+          if (!firstCard) {
+            firstCard = card;
+            return;
+          }
+          secondCard = card;
+          locked = true;
+
+          if (firstCard.dataset.emoji === secondCard.dataset.emoji) {
+            playSuccess();
+            score += 15;
+            el('scoreDisplay').textContent = score;
+            firstCard.classList.add('matched');
+            secondCard.classList.add('matched');
+            const r = secondCard.getBoundingClientRect();
+            spawnConfetti(r.left + r.width / 2, r.top + r.height / 2);
+            matchedPairs++;
+            firstCard = null;
+            secondCard = null;
+            locked = false;
+            setFeedback(`Tuyệt vời! Tìm thấy cặp ${emoji}! +15 điểm`, 'ok');
+
+            if (matchedPairs === icons.length) {
+              setTimeout(() => { r1Level++; renderStage(); }, 700);
+            }
+          } else {
+            playError();
+            setFeedback('Chưa giống nhau rồi! Thử nhớ vị trí nhé.', 'err');
+            setTimeout(() => {
+              firstCard.classList.remove('flipped');
+              secondCard.classList.remove('flipped');
+              firstCard.textContent = '';
+              secondCard.textContent = '';
+              firstCard = null;
+              secondCard = null;
+              locked = false;
+            }, 650);
+          }
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    /* ============================================================
+       5. VÒNG 2: VƯỢT MÊ CUNG BẰNG PHÍM MŨI TÊN
+    ============================================================ */
+    function renderMazeLevel(level) {
+      const size = level.grid.length;
+      el('roundBanner').className = 'inline-flex items-center gap-2 px-4 py-1 rounded-full text-xs sm:text-sm font-extrabold border-2 bg-emerald-100 border-emerald-400 text-emerald-900';
+      el('roundBanner').textContent = `🧭 VÒNG 2: VƯỢT MÊ CUNG • MÀN ${r2Level + 1}/${MAZE_LEVELS.length} (${size}×${size})`;
+      el('questionTitle').textContent = 'Đưa thám tử 🕵️ tới rương kho báu 🧰!';
+      el('instructionHint').textContent = 'Thao tác: Nhấn 4 phím mũi tên ↑ ↓ ← → trên bàn phím (né cây, đá, xương rồng)';
+      el('round2Area').classList.remove('hidden');
+
+      playerPos = [...level.start];
+      drawMaze(level);
+    }
+
+    function drawMaze(level) {
+      const board = el('mazeBoard');
+      const rows = level.grid.length;
+      const cols = level.grid[0].length;
+      const cellSizeClass = rows >= 9
+        ? 'h-8 sm:h-9 text-base sm:text-lg rounded-lg'
+        : (rows === 8
+          ? 'h-9 sm:h-10 text-lg sm:text-xl rounded-xl'
+          : (rows === 7
+            ? 'h-10 sm:h-11 text-xl sm:text-2xl'
+            : (rows === 6 ? 'h-11 sm:h-12 text-2xl sm:text-3xl' : 'h-12 sm:h-14 text-2xl sm:text-3xl')));
+      const colMin = rows >= 9 ? '32px' : (rows === 8 ? '36px' : (rows === 7 ? '42px' : (rows === 6 ? '48px' : '54px')));
+      const colMax = rows >= 9 ? '38px' : (rows === 8 ? '42px' : (rows === 7 ? '48px' : (rows === 6 ? '56px' : '64px')));
+
+      board.style.gridTemplateColumns = `repeat(${cols}, minmax(${colMin}, ${colMax}))`;
+      board.innerHTML = '';
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = document.createElement('div');
+          const val = level.grid[r][c];
+          const isPlayer = (playerPos[0] === r && playerPos[1] === c);
+
+          if (val === 1) {
+            cell.className = `maze-cell ${cellSizeClass} bg-amber-200/85 border-2 border-amber-500`;
+            cell.textContent = OBSTACLES[(r * 7 + c * 3 + r2Level) % OBSTACLES.length];
+          } else if (isPlayer) {
+            cell.className = `maze-cell ${cellSizeClass} bg-sky-100 border-4 border-sky-500 shadow`;
+            cell.textContent = '🕵️';
+          } else if (val === 2) {
+            cell.className = `maze-cell ${cellSizeClass} bg-emerald-100 border-4 border-emerald-500 animate-pulse`;
+            cell.textContent = '🧰';
+          } else {
+            cell.className = `maze-cell ${cellSizeClass} bg-white border-2 border-amber-200`;
+            cell.textContent = '';
+          }
+          board.appendChild(cell);
+        }
+      }
+    }
+
+    window.addEventListener('keydown', e => {
+      if (currentRound !== 2 || locked || el('gameScreen').classList.contains('hidden')) return;
+      const dirs = {
+        ArrowUp: [-1, 0],
+        ArrowDown: [1, 0],
+        ArrowLeft: [0, -1],
+        ArrowRight: [0, 1]
+      };
+      if (!dirs[e.key]) return;
+      e.preventDefault();
+
+      const level = MAZE_LEVELS[r2Level];
+      const [dr, dc] = dirs[e.key];
+      const nr = playerPos[0] + dr;
+      const nc = playerPos[1] + dc;
+
+      if (nr < 0 || nr >= level.grid.length || nc < 0 || nc >= level.grid[0].length || level.grid[nr][nc] === 1) {
+        playError();
+        setFeedback('Chạm tường đá rồi! Em đi hướng khác nhé.', 'err');
+        return;
+      }
+
+      playFlip();
+      playerPos = [nr, nc];
+      drawMaze(level);
+
+      if (level.grid[nr][nc] === 2) {
+        locked = true;
+        score += 20;
+        playSuccess();
+        const r = el('mazeBoard').getBoundingClientRect();
+        spawnConfetti(r.left + r.width / 2, r.top + r.height / 2);
+        setFeedback('Tìm thấy rương kho báu! +20 điểm', 'ok');
+        setTimeout(() => { r2Level++; renderStage(); }, 650);
+      }
+    });
+
+    /* ============================================================
+       6. VÒNG 3: GÕ MẬT MÃ BÀN PHÍM VẬT LÝ
+    ============================================================ */
+    function renderCodeQuestion(q) {
+      el('roundBanner').className = 'inline-flex items-center gap-2 px-4 py-1 rounded-full text-xs sm:text-sm font-extrabold border-2 bg-amber-100 border-amber-400 text-amber-900';
+      el('roundBanner').textContent = `💎 VÒNG 3: GIẢI MÃ KHO BÁU • CÂU ${r3Index + 1}/12`;
+      el('questionTitle').textContent = 'Gõ mật mã để mở rương vàng!';
+      el('instructionHint').textContent = q.hint;
+      el('round3Area').classList.remove('hidden');
+
+      el('r3Icon').textContent = q.icon;
+      el('r3Clue').textContent = q.clue;
+      el('r3HintBadge').textContent = q.hint;
+
+      const input = el('r3Input');
+      input.value = '';
+      setTimeout(() => input.focus(), 40);
+
+      input.onkeydown = e => {
+        if (locked) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const val = input.value.trim();
+          if (val === q.answer) {
+            locked = true;
+            score += 15;
+            playSuccess();
+            el('r3Icon').textContent = '💎';
+            const r = el('r3Icon').getBoundingClientRect();
+            spawnConfetti(r.left + r.width / 2, r.top + r.height / 2);
+            setFeedback('Mở rương thành công! +15 điểm', 'ok');
+            setTimeout(() => { r3Index++; renderStage(); }, 620);
+          } else {
+            playError();
+            input.classList.add('shake', 'border-rose-500');
+            setFeedback('Chưa đúng rồi! Em dùng Backspace sửa lại nhé.', 'err');
+            setTimeout(() => input.classList.remove('shake', 'border-rose-500'), 380);
+          }
+        }
+      };
+    }
+
+    el('startBtn').addEventListener('click', startGame);
+    el('replayBtn').addEventListener('click', startGame);
+    el('muteBtn').addEventListener('click', toggleMute);
+    el('startMuteBtn').addEventListener('click', toggleMute);
+  </script>
+</body>
+</html>
