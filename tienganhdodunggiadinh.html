@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khám Phá Đồ Dùng Gia Đình</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Quicksand', sans-serif;
+      background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #fce7f3 100%);
+      min-height: 100vh;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .drop-zone {
+      background: rgba(255, 255, 255, 0.9);
+      border: 3px dashed #94a3b8;
+      transition: all 0.2s ease;
+    }
+    .drop-zone.drag-over {
+      border-color: #3b82f6;
+      background: #dbeafe;
+      transform: scale(1.04);
+    }
+    .drop-zone.matched {
+      border-style: solid;
+      border-color: #10b981;
+      background: #ecfdf5;
+    }
+    .word-card {
+      cursor: grab;
+      transition: all 0.18s ease;
+      touch-action: none;
+    }
+    .word-card:active {
+      cursor: grabbing;
+      transform: scale(1.06);
+    }
+    .shake {
+      animation: shake 0.4s ease;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .pop {
+      animation: pop 0.35s ease;
+    }
+    @keyframes pop {
+      0% { transform: scale(0.92); }
+      60% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body class="text-slate-800 p-2 sm:p-4 flex flex-col items-center">
+
+  <!-- Thanh tiêu đề & trạng thái -->
+  <header id="top-bar" class="w-full max-w-5xl bg-white/90 backdrop-blur rounded-3xl shadow-lg border-2 border-white px-4 py-3 mb-4 hidden flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 sm:gap-3">
+      <span id="round-badge" class="bg-indigo-600 text-white font-extrabold px-3 py-1 rounded-full text-sm sm:text-base">Vòng 1/3</span>
+      <span id="progress-text" class="font-bold text-slate-700 text-sm sm:text-base">Câu 0/12</span>
+    </div>
+    <div class="flex items-center gap-3 sm:gap-4">
+      <div class="flex items-center gap-1.5 bg-amber-100 text-amber-800 font-extrabold px-3 py-1 rounded-full text-sm sm:text-base">
+        <span>⭐</span><span id="score-text">0</span>
+      </div>
+      <div class="flex items-center gap-1.5 bg-rose-100 text-rose-700 font-extrabold px-3 py-1 rounded-full text-sm sm:text-base">
+        <span>⏱️</span><span id="timer-text">08:00</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Màn hình chính -->
+  <main class="w-full max-w-5xl flex-1 flex items-center justify-center">
+
+    <!-- 0. MÀN HÌNH BẮT ĐẦU -->
+    <section id="screen-start" class="w-full max-w-3xl bg-white/95 rounded-3xl shadow-xl border-4 border-white p-6 sm:p-10 text-center">
+      <div class="text-5xl sm:text-6xl mb-3">🏠✨</div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold text-indigo-700 mb-2">Khám Phá Đồ Dùng Gia Đình</h1>
+      <p class="text-slate-600 font-semibold text-base sm:text-lg mb-6">Tin học 2 • Luyện tập thao tác chuột & bàn phím với 12 từ vựng tiếng Anh</p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left mb-8">
+        <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4">
+          <div class="font-extrabold text-sky-700 text-lg mb-1">Vòng 1</div>
+          <div class="text-sm font-semibold text-slate-600">Kéo thả thẻ từ vựng vào đúng hình đồ dùng (12 từ).</div>
+        </div>
+        <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4">
+          <div class="font-extrabold text-amber-700 text-lg mb-1">Vòng 2</div>
+          <div class="text-sm font-semibold text-slate-600">Nhấp đúp chuột trái chọn từ đúng với hình (12 câu).</div>
+        </div>
+        <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4">
+          <div class="font-extrabold text-emerald-700 text-lg mb-1">Vòng 3</div>
+          <div class="text-sm font-semibold text-slate-600">Gõ phím chữ điền từ khuyết & nhấn Enter (12 câu).</div>
+        </div>
+      </div>
+
+      <button id="btn-start" class="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-extrabold text-xl sm:text-2xl px-10 py-4 rounded-full shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition">
+        🚀 Bắt đầu chơi
+      </button>
+    </section>
+
+    <!-- 1. VÒNG 1: KÉO THẢ 2 BÊN -->
+    <section id="screen-r1" class="w-full hidden">
+      <div class="bg-white/95 rounded-3xl shadow-xl border-4 border-white p-4 sm:p-6">
+        <div class="text-center mb-4">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-sky-700">Vòng 1: Kéo thả thẻ từ vựng</h2>
+          <p class="text-slate-600 font-semibold text-sm sm:text-base">Kéo thẻ từ vựng bên phải thả vào đúng ô hình đồ dùng bên trái nhé!</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+          <!-- Khung hình (bên trái) -->
+          <div class="md:col-span-7 bg-sky-50/70 rounded-2xl p-3 border-2 border-sky-200">
+            <div class="text-center font-extrabold text-sky-700 mb-2 text-sm sm:text-base">Khung Hình Đồ Dùng</div>
+            <div id="r1-zones" class="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3"></div>
+          </div>
+
+          <!-- Khung thẻ từ vựng (bên phải) -->
+          <div class="md:col-span-5 bg-amber-50/70 rounded-2xl p-3 border-2 border-amber-200">
+            <div class="text-center font-extrabold text-amber-700 mb-2 text-sm sm:text-base">Thẻ Từ Vựng</div>
+            <div id="r1-cards" class="grid grid-cols-2 gap-2 sm:gap-3 min-h-[160px]"></div>
+          </div>
+        </div>
+
+        <div id="r1-feedback" class="text-center font-extrabold text-lg h-7 mt-3"></div>
+      </div>
+    </section>
+
+    <!-- 2. VÒNG 2: NHẤP ĐÚP CHUỘT -->
+    <section id="screen-r2" class="w-full max-w-3xl hidden">
+      <div class="bg-white/95 rounded-3xl shadow-xl border-4 border-white p-5 sm:p-8 text-center">
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-amber-600 mb-1">Vòng 2: Nhấp đúp chuột</h2>
+        <p class="text-slate-600 font-semibold text-sm sm:text-base mb-5">Em hãy <b>nhấp đúp chuột trái (2 lần nhanh)</b> vào từ tiếng Anh đúng với hình!</p>
+
+        <div class="bg-amber-50 border-2 border-amber-200 rounded-3xl p-6 mb-6 flex items-center justify-center min-h-[180px]">
+          <div id="r2-emoji" class="flex items-center justify-center"></div>
+        </div>
+
+        <div id="r2-options" class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-3"></div>
+        <div id="r2-hint" class="text-center font-extrabold text-base sm:text-lg h-7 text-rose-600"></div>
+      </div>
+    </section>
+
+    <!-- 3. VÒNG 3: KHUYẾT TỪ VỰNG -->
+    <section id="screen-r3" class="w-full max-w-3xl hidden">
+      <div class="bg-white/95 rounded-3xl shadow-xl border-4 border-white p-5 sm:p-8 text-center">
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mb-1">Vòng 3: Điền chữ còn thiếu</h2>
+        <p class="text-slate-600 font-semibold text-sm sm:text-base mb-5">Gõ chữ cái còn thiếu bằng bàn phím vật lý, sau đó nhấn phím <b>Enter</b> để kiểm tra!</p>
+
+        <div class="bg-emerald-50 border-2 border-emerald-200 rounded-3xl p-6 mb-6 flex items-center justify-center min-h-[180px]">
+          <div id="r3-emoji" class="flex items-center justify-center"></div>
+        </div>
+
+        <div id="r3-word-box" class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-4"></div>
+        <p class="text-xs sm:text-sm font-bold text-slate-500 mb-2">Mẹo: Nhấn <kbd class="px-2 py-0.5 bg-slate-200 rounded">Backspace</kbd> để xóa • Nhấn <kbd class="px-2 py-0.5 bg-slate-200 rounded">Enter</kbd> để nộp bài</p>
+        <div id="r3-feedback" class="text-center font-extrabold text-base sm:text-lg h-8"></div>
+      </div>
+    </section>
+
+    <!-- 4. MÀN HÌNH KẾT THÚC -->
+    <section id="screen-end" class="w-full max-w-2xl bg-white/95 rounded-3xl shadow-xl border-4 border-white p-6 sm:p-10 text-center hidden">
+      <div class="text-6xl mb-3">🏆🎉</div>
+      <h2 id="end-title" class="text-3xl sm:text-4xl font-extrabold text-indigo-700 mb-2">Xuất sắc! Hoàn thành!</h2>
+      <p id="end-subtitle" class="text-slate-600 font-semibold text-lg mb-6">Em đã vượt qua cả 3 vòng chơi thật giỏi!</p>
+      <div class="inline-flex items-center gap-2 bg-amber-100 text-amber-800 font-extrabold text-2xl px-8 py-3 rounded-full mb-8">
+        <span>⭐ Tổng điểm:</span><span id="end-score">0</span>
+      </div>
+      <div>
+        <button id="btn-restart" class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold text-xl px-10 py-3.5 rounded-full shadow-lg transition">
+          🔄 Chơi lại
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. DỮ LIỆU ĐÚNG 12 TỪ VỰNG & EMOJI / HÌNH CANVAS (Dùng xuyên suốt cả 3 vòng)
+    // =========================================================================
+    const VOCAB = [
+      { word: 'bed',        emoji: '🛏️', speak: 'bed' },
+      { word: 'clock',      emoji: '🕰️', speak: 'clock' },
+      { word: 'lamp',       type: 'canvas', speak: 'lamp' },
+      { word: 'chair',      emoji: '🪑', speak: 'chair' },
+      { word: 'door',       emoji: '🚪', speak: 'door' },
+      { word: 'television', emoji: '📺', speak: 'television' },
+      { word: 'phone',      emoji: '☎️', speak: 'phone' },
+      { word: 'broom',      emoji: '🧹', speak: 'broom' },
+      { word: 'table',      type: 'canvas', speak: 'table' },
+      { word: 'bath',       emoji: '🛁', speak: 'bath' },
+      { word: 'key',        emoji: '🔑', speak: 'key' },
+      { word: 'umbrella',   emoji: '☂️', speak: 'umbrella' }
+    ];
+
+    // Thứ tự từ ở Vòng 3 (tăng dần độ khó: khuyết 1 -> khuyết 2 -> khuyết 3 chữ cái)
+    const ROUND3_CONFIG = [
+      // 4 câu đầu: khuyết 1 chữ cái
+      { word: 'bed',        blanks: [1] },          // b _ d
+      { word: 'key',        blanks: [1] },          // k _ y
+      { word: 'lamp',       blanks: [1] },          // l _ m p
+      { word: 'table',      blanks: [1] },          // t _ b l e
+      // 4 câu giữa: khuyết 2 chữ cái
+      { word: 'door',       blanks: [1, 3] },       // d _ o _
+      { word: 'bath',       blanks: [1, 3] },       // b _ t _
+      { word: 'clock',      blanks: [1, 3] },       // c _ o _ k
+      { word: 'chair',      blanks: [1, 3] },       // c _ a _ r
+      // 4 câu cuối: khuyết 3 chữ cái (độ khó cao hơn)
+      { word: 'phone',      blanks: [1, 2, 4] },    // p _ _ n _
+      { word: 'broom',      blanks: [1, 2, 3] },    // b _ _ _ m
+      { word: 'umbrella',   blanks: [1, 4, 6] },    // u _ b r _ l _ a
+      { word: 'television', blanks: [1, 4, 8] }     // t _ l e _ i s i _ n
+    ];
+
+    // Hàm vẽ hình đồ dùng (table & lamp) bằng Canvas giống file PPT đính kèm
+    function drawItemCanvas(word, size) {
+      const canvas = document.createElement('canvas');
+      const dpr = Math.max(2, window.devicePixelRatio || 1);
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      canvas.style.width = `${size}px`;
+      canvas.style.height = `${size}px`;
+      canvas.className = 'inline-block pointer-events-none select-none';
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const s = size / 100; // chuẩn hóa theo khung 100x100
+
+      if (word === 'table') {
+        // Bóng đổ dưới chân bàn
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+        ctx.beginPath();
+        ctx.ellipse(50 * s, 90 * s, 32 * s, 5.5 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 4 chân bàn cong màu nâu gỗ đậm
+        ctx.fillStyle = '#5d2911';
+        ctx.beginPath();
+        ctx.moveTo(42 * s, 68 * s);
+        ctx.quadraticCurveTo(32 * s, 72 * s, 26 * s, 85 * s);
+        ctx.lineTo(31 * s, 85 * s);
+        ctx.quadraticCurveTo(37 * s, 75 * s, 46 * s, 72 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(58 * s, 68 * s);
+        ctx.quadraticCurveTo(68 * s, 72 * s, 74 * s, 85 * s);
+        ctx.lineTo(69 * s, 85 * s);
+        ctx.quadraticCurveTo(63 * s, 75 * s, 54 * s, 72 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#7c3818';
+        ctx.beginPath();
+        ctx.moveTo(44 * s, 70 * s);
+        ctx.quadraticCurveTo(30 * s, 75 * s, 20 * s, 89 * s);
+        ctx.lineTo(27 * s, 89 * s);
+        ctx.quadraticCurveTo(37 * s, 78 * s, 48 * s, 75 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(56 * s, 70 * s);
+        ctx.quadraticCurveTo(70 * s, 75 * s, 80 * s, 89 * s);
+        ctx.lineTo(73 * s, 89 * s);
+        ctx.quadraticCurveTo(63 * s, 78 * s, 52 * s, 75 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // Trụ bàn tròn ở giữa
+        const pillarGrad = ctx.createLinearGradient(39 * s, 0, 61 * s, 0);
+        pillarGrad.addColorStop(0, '#4a1e0b');
+        pillarGrad.addColorStop(0.35, '#8a3e1c');
+        pillarGrad.addColorStop(0.7, '#5c260f');
+        pillarGrad.addColorStop(1, '#3b1607');
+        ctx.fillStyle = pillarGrad;
+        ctx.beginPath();
+        ctx.moveTo(42 * s, 38 * s);
+        ctx.bezierCurveTo(38 * s, 48 * s, 39 * s, 60 * s, 43 * s, 73 * s);
+        ctx.lineTo(57 * s, 73 * s);
+        ctx.bezierCurveTo(61 * s, 60 * s, 62 * s, 48 * s, 58 * s, 38 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // Đế đỡ dưới mặt bàn
+        ctx.fillStyle = '#5d2911';
+        ctx.fillRect(30 * s, 31 * s, 40 * s, 8 * s);
+
+        // Cạnh dày mặt bàn tròn
+        const edgeGrad = ctx.createLinearGradient(6 * s, 0, 94 * s, 0);
+        edgeGrad.addColorStop(0, '#6a2e13');
+        edgeGrad.addColorStop(0.5, '#9b4822');
+        edgeGrad.addColorStop(1, '#58250e');
+        ctx.fillStyle = edgeGrad;
+        ctx.beginPath();
+        ctx.ellipse(50 * s, 28 * s, 44 * s, 9 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(6 * s, 22 * s, 88 * s, 6 * s);
+
+        // Mặt bàn tròn phía trên
+        const topGrad = ctx.createLinearGradient(6 * s, 14 * s, 94 * s, 30 * s);
+        topGrad.addColorStop(0, '#b85c2e');
+        topGrad.addColorStop(0.5, '#9a431d');
+        topGrad.addColorStop(1, '#752f12');
+        ctx.fillStyle = topGrad;
+        ctx.beginPath();
+        ctx.ellipse(50 * s, 22 * s, 44 * s, 9 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (word === 'lamp') {
+        const mainColor = '#4a154b';
+        const darkColor = '#340e35';
+        const shadeGrad = ctx.createLinearGradient(25 * s, 0, 75 * s, 0);
+        shadeGrad.addColorStop(0, '#3a0f3b');
+        shadeGrad.addColorStop(0.45, '#5b1c5c');
+        shadeGrad.addColorStop(1, '#310b32');
+
+        // Mặt trong chao đèn
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(50 * s, 39 * s, 24 * s, 5.5 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Thân trên
+        ctx.fillStyle = mainColor;
+        ctx.beginPath();
+        ctx.moveTo(46 * s, 39 * s);
+        ctx.lineTo(54 * s, 39 * s);
+        ctx.lineTo(53 * s, 53 * s);
+        ctx.lineTo(47 * s, 53 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // Thân đèn phình tròn
+        ctx.fillStyle = mainColor;
+        ctx.beginPath();
+        ctx.moveTo(47 * s, 53 * s);
+        ctx.bezierCurveTo(40 * s, 61 * s, 41 * s, 72 * s, 46 * s, 81 * s);
+        ctx.lineTo(54 * s, 81 * s);
+        ctx.bezierCurveTo(59 * s, 72 * s, 60 * s, 61 * s, 53 * s, 53 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // Đế đèn
+        ctx.fillStyle = darkColor;
+        ctx.beginPath();
+        ctx.moveTo(46 * s, 81 * s);
+        ctx.lineTo(54 * s, 81 * s);
+        ctx.lineTo(62 * s, 89 * s);
+        ctx.lineTo(62 * s, 93 * s);
+        ctx.lineTo(38 * s, 93 * s);
+        ctx.lineTo(38 * s, 89 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // Chao đèn hình thang màu tím đậm
+        ctx.fillStyle = shadeGrad;
+        ctx.beginPath();
+        ctx.moveTo(31 * s, 9 * s);
+        ctx.lineTo(69 * s, 9 * s);
+        ctx.lineTo(76 * s, 39 * s);
+        ctx.quadraticCurveTo(50 * s, 33 * s, 24 * s, 39 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // Đỉnh chao đèn
+        ctx.fillStyle = '#4f1750';
+        ctx.beginPath();
+        ctx.ellipse(50 * s, 9 * s, 19 * s, 2.2 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return canvas;
+    }
+
+    function renderItemVisual(container, item, sizePx, emojiClass) {
+      container.innerHTML = '';
+      if (item.type === 'canvas') {
+        container.appendChild(drawItemCanvas(item.word, sizePx));
+      } else {
+        const div = document.createElement('div');
+        div.className = emojiClass;
+        div.textContent = item.emoji;
+        container.appendChild(div);
+      }
+    }
+
+    // =========================================================================
+    // 2. ÂM THANH (Web Audio API + Giọng đọc nữ người Anh en-GB)
+    // =========================================================================
+    let audioCtx = null;
+    function playTone(freq, duration, type = 'sine', vol = 0.12) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function sfxCorrect() {
+      playTone(523.25, 0.12, 'triangle', 0.14);
+      setTimeout(() => playTone(659.25, 0.14, 'triangle', 0.14), 90);
+      setTimeout(() => playTone(783.99, 0.25, 'triangle', 0.15), 180);
+    }
+
+    function sfxWrong() {
+      playTone(220, 0.18, 'sawtooth', 0.08);
+      setTimeout(() => playTone(180, 0.25, 'sawtooth', 0.08), 130);
+    }
+
+    function speakBritish(text) {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-GB';
+        utter.rate = 0.88;
+        const voices = window.speechSynthesis.getVoices();
+        const gbFemale = voices.find(v => v.lang.toLowerCase().includes('en-gb') && /female|kate|serena|martha|libby|sonia|hazel/i.test(v.name));
+        const gbAny = voices.find(v => v.lang.toLowerCase().includes('en-gb'));
+        if (gbFemale) utter.voice = gbFemale;
+        else if (gbAny) utter.voice = gbAny;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    // =========================================================================
+    // 3. TRẠNG THÁI CHUNG & TIỆN ÍCH
+    // =========================================================================
+    let currentRound = 0;
+    let score = 0;
+    let timeLeft = 8 * 60; // 8 phút
+    let timerInterval = null;
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function showScreen(id) {
+      ['screen-start', 'screen-r1', 'screen-r2', 'screen-r3', 'screen-end'].forEach(s => {
+        document.getElementById(s).classList.toggle('hidden', s !== id);
+      });
+      document.getElementById('top-bar').classList.toggle('hidden', id === 'screen-start' || id === 'screen-end');
+    }
+
+    function updateTopBar() {
+      document.getElementById('round-badge').textContent = `Vòng ${currentRound}/3`;
+      document.getElementById('score-text').textContent = score;
+      let prog = '';
+      if (currentRound === 1) prog = `Đã ghép ${r1Matched}/12`;
+      if (currentRound === 2) prog = `Câu ${r2Index + 1}/12`;
+      if (currentRound === 3) prog = `Câu ${r3Index + 1}/12`;
+      document.getElementById('progress-text').textContent = prog;
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timeLeft = 8 * 60;
+      const render = () => {
+        const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+        const s = String(timeLeft % 60).padStart(2, '0');
+        document.getElementById('timer-text').textContent = `${m}:${s}`;
+      };
+      render();
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          finishGame(false);
+        } else {
+          render();
+        }
+      }, 1000);
+    }
+
+    // =========================================================================
+    // 4. VÒNG 1: KÉO THẢ 2 BÊN (12 từ)
+    // =========================================================================
+    let r1Matched = 0;
+    let draggedWord = null;
+
+    function initRound1() {
+      currentRound = 1;
+      r1Matched = 0;
+      showScreen('screen-r1');
+      updateTopBar();
+      document.getElementById('r1-feedback').textContent = '';
+
+      const zonesWrap = document.getElementById('r1-zones');
+      const cardsWrap = document.getElementById('r1-cards');
+      zonesWrap.innerHTML = '';
+      cardsWrap.innerHTML = '';
+
+      const shuffledEmojis = shuffle(VOCAB);
+      const shuffledWords = shuffle(VOCAB);
+
+      // Tạo 12 ô Emoji / Canvas bên trái
+      shuffledEmojis.forEach(item => {
+        const zone = document.createElement('div');
+        zone.className = 'drop-zone rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center min-h-[96px] sm:min-h-[112px] cursor-default';
+        zone.dataset.word = item.word;
+        zone.dataset.speak = item.speak;
+
+        const visualWrap = document.createElement('div');
+        visualWrap.className = 'pointer-events-none flex items-center justify-center';
+        renderItemVisual(visualWrap, item, 56, 'text-4xl sm:text-5xl leading-none pointer-events-none');
+        zone.appendChild(visualWrap);
+
+        const label = document.createElement('div');
+        label.className = 'word-label mt-1.5 text-sm sm:text-base font-black text-emerald-700 hidden';
+        zone.appendChild(label);
+
+        zone.addEventListener('dragover', e => {
+          e.preventDefault();
+          if (!zone.classList.contains('matched')) zone.classList.add('drag-over');
+        });
+        zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+        zone.addEventListener('drop', e => {
+          e.preventDefault();
+          zone.classList.remove('drag-over');
+          const word = e.dataTransfer.getData('text/plain') || draggedWord;
+          handleRound1Drop(zone, word);
+        });
+
+        zonesWrap.appendChild(zone);
+      });
+
+      // Tạo 12 thẻ từ vựng bên phải
+      shuffledWords.forEach(item => {
+        const card = document.createElement('div');
+        card.id = `r1-card-${item.word}`;
+        card.className = 'word-card bg-white border-2 border-amber-300 shadow-sm hover:shadow-md rounded-xl py-2.5 px-2 text-center font-extrabold text-slate-800 text-sm sm:text-base';
+        card.textContent = item.word;
+        card.draggable = true;
+        card.dataset.word = item.word;
+
+        card.addEventListener('dragstart', e => {
+          draggedWord = item.word;
+          e.dataTransfer.setData('text/plain', item.word);
+        });
+        card.addEventListener('dragend', () => { draggedWord = null; });
+
+        cardsWrap.appendChild(card);
+      });
+    }
+
+    function handleRound1Drop(zone, word) {
+      if (!word || zone.classList.contains('matched')) return;
+      const fb = document.getElementById('r1-feedback');
+      if (zone.dataset.word === word) {
+        zone.classList.add('matched', 'pop');
+        const label = zone.querySelector('.word-label');
+        label.textContent = word;
+        label.classList.remove('hidden');
+
+        const card = document.getElementById(`r1-card-${word}`);
+        if (card) card.remove();
+
+        score += 10;
+        r1Matched++;
+        updateTopBar();
+        sfxCorrect();
+        speakBritish(zone.dataset.speak);
+        fb.textContent = `✅ Chính xác: ${word}!`;
+        fb.className = 'text-center font-extrabold text-lg h-7 mt-3 text-emerald-600';
+
+        if (r1Matched === VOCAB.length) {
+          setTimeout(() => initRound2(), 1100);
+        }
+      } else {
+        zone.classList.add('shake');
+        setTimeout(() => zone.classList.remove('shake'), 400);
+        sfxWrong();
+        speakBritish('Try again');
+        fb.textContent = '❌ Try again! Em kéo thả lại nhé!';
+        fb.className = 'text-center font-extrabold text-lg h-7 mt-3 text-rose-600';
+      }
+    }
+
+    // =========================================================================
+    // 5. VÒNG 2: NHẤP ĐÚP CHUỘT (12 câu)
+    // =========================================================================
+    let r2Questions = [];
+    let r2Index = 0;
+    let r2Locked = false;
+
+    function initRound2() {
+      currentRound = 2;
+      r2Index = 0;
+      r2Questions = shuffle(VOCAB);
+      showScreen('screen-r2');
+      renderRound2Question();
+    }
+
+    function renderRound2Question() {
+      updateTopBar();
+      r2Locked = false;
+      const q = r2Questions[r2Index];
+      renderItemVisual(document.getElementById('r2-emoji'), q, 136, 'text-8xl sm:text-9xl leading-none select-none');
+      document.getElementById('r2-hint').textContent = '';
+
+      const distractors = shuffle(VOCAB.filter(v => v.word !== q.word)).slice(0, 2);
+      const options = shuffle([q, ...distractors]);
+
+      const wrap = document.getElementById('r2-options');
+      wrap.innerHTML = '';
+
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bg-white hover:bg-amber-50 border-3 border-2 border-amber-300 text-slate-800 font-extrabold text-xl sm:text-2xl py-4 px-5 rounded-2xl shadow-md hover:shadow-lg transition';
+        btn.textContent = opt.word;
+
+        btn.addEventListener('click', () => {
+          if (r2Locked) return;
+          const hint = document.getElementById('r2-hint');
+          hint.textContent = '💡 Nhấp ĐÚP chuột trái (2 lần nhanh) để chọn đáp án nhé!';
+          hint.className = 'text-center font-extrabold text-base sm:text-lg h-7 text-amber-600';
+        });
+
+        btn.addEventListener('dblclick', () => {
+          if (r2Locked) return;
+          const hint = document.getElementById('r2-hint');
+          if (opt.word === q.word) {
+            r2Locked = true;
+            btn.className = 'bg-emerald-500 border-2 border-emerald-600 text-white font-extrabold text-xl sm:text-2xl py-4 px-5 rounded-2xl shadow-lg pop';
+            score += 10;
+            updateTopBar();
+            sfxCorrect();
+            speakBritish(q.speak);
+            hint.textContent = `✅ Đúng rồi: ${q.word}!`;
+            hint.className = 'text-center font-extrabold text-base sm:text-lg h-7 text-emerald-600';
+
+            setTimeout(() => {
+              r2Index++;
+              if (r2Index < r2Questions.length) renderRound2Question();
+              else initRound3();
+            }, 1050);
+          } else {
+            btn.classList.add('shake', 'bg-rose-100', 'border-rose-400');
+            setTimeout(() => btn.classList.remove('shake', 'bg-rose-100', 'border-rose-400'), 420);
+            sfxWrong();
+            speakBritish('Try again');
+            hint.textContent = '❌ Try again! Chưa đúng rồi em ơi!';
+            hint.className = 'text-center font-extrabold text-base sm:text-lg h-7 text-rose-600';
+          }
+        });
+
+        wrap.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // 6. VÒNG 3: KHUYẾT TỪ VỰNG TĂNG DẦN ĐỘ KHÓ (12 câu)
+    // =========================================================================
+    let r3Index = 0;
+    let r3Current = null;
+    let r3Typed = [];
+    let r3Locked = false;
+
+    function initRound3() {
+      currentRound = 3;
+      r3Index = 0;
+      showScreen('screen-r3');
+      renderRound3Question();
+    }
+
+    function renderRound3Question() {
+      updateTopBar();
+      r3Locked = false;
+      const cfg = ROUND3_CONFIG[r3Index];
+      const item = VOCAB.find(v => v.word === cfg.word);
+      r3Current = { ...item, blanks: cfg.blanks };
+      r3Typed = Array(cfg.blanks.length).fill('');
+
+      renderItemVisual(document.getElementById('r3-emoji'), item, 136, 'text-8xl sm:text-9xl leading-none select-none');
+      document.getElementById('r3-feedback').textContent = '';
+      renderRound3Boxes();
+    }
+
+    function renderRound3Boxes() {
+      const box = document.getElementById('r3-word-box');
+      box.innerHTML = '';
+      const activeBlankIdx = r3Typed.findIndex(ch => ch === '');
+
+      [...r3Current.word].forEach((ch, idx) => {
+        const blankPos = r3Current.blanks.indexOf(idx);
+        const tile = document.createElement('div');
+        if (blankPos === -1) {
+          tile.className = 'w-10 h-12 sm:w-12 sm:h-14 rounded-xl bg-slate-100 border-2 border-slate-300 flex items-center justify-center text-2xl sm:text-3xl font-extrabold text-slate-700';
+          tile.textContent = ch;
+        } else {
+          const isFocused = blankPos === activeBlankIdx;
+          tile.className = `w-10 h-12 sm:w-12 sm:h-14 rounded-xl border-2 flex items-center justify-center text-2xl sm:text-3xl font-extrabold transition ${
+            isFocused
+              ? 'bg-emerald-50 border-emerald-500 ring-4 ring-emerald-200 text-emerald-700'
+              : 'bg-white border-emerald-300 text-emerald-700'
+          }`;
+          tile.textContent = r3Typed[blankPos] || '_';
+        }
+        box.appendChild(tile);
+      });
+    }
+
+    window.addEventListener('keydown', e => {
+      if (currentRound !== 3 || r3Locked) return;
+      if (document.getElementById('screen-r3').classList.contains('hidden')) return;
+
+      const key = e.key;
+      const fb = document.getElementById('r3-feedback');
+
+      if (/^[a-zA-Z]$/.test(key)) {
+        const nextIdx = r3Typed.findIndex(ch => ch === '');
+        if (nextIdx !== -1) {
+          r3Typed[nextIdx] = key.toLowerCase();
+          renderRound3Boxes();
+        }
+      } else if (key === 'Backspace') {
+        e.preventDefault();
+        for (let i = r3Typed.length - 1; i >= 0; i--) {
+          if (r3Typed[i] !== '') {
+            r3Typed[i] = '';
+            break;
+          }
+        }
+        renderRound3Boxes();
+      } else if (key === 'Enter') {
+        e.preventDefault();
+        if (r3Typed.includes('')) {
+          fb.textContent = '⚠️ Em hãy điền đủ các ô trống rồi nhấn Enter nhé!';
+          fb.className = 'text-center font-extrabold text-base sm:text-lg h-8 text-amber-600';
+          return;
+        }
+
+        const expected = r3Current.blanks.map(i => r3Current.word[i]).join('');
+        const actual = r3Typed.join('');
+
+        if (actual === expected) {
+          r3Locked = true;
+          score += 10;
+          updateTopBar();
+          sfxCorrect();
+          speakBritish(r3Current.speak);
+          fb.textContent = `✅ Chính xác: ${r3Current.word}!`;
+          fb.className = 'text-center font-extrabold text-base sm:text-lg h-8 text-emerald-600';
+
+          const box = document.getElementById('r3-word-box');
+          box.classList.add('pop');
+          setTimeout(() => box.classList.remove('pop'), 350);
+
+          setTimeout(() => {
+            r3Index++;
+            if (r3Index < ROUND3_CONFIG.length) renderRound3Question();
+            else finishGame(true);
+          }, 1150);
+        } else {
+          // Báo sai & tự động xóa hết dữ liệu học sinh đã điền để điền lại
+          sfxWrong();
+          speakBritish('Try again');
+          fb.textContent = '❌ Chưa đúng! Em hãy gõ lại nhé!';
+          fb.className = 'text-center font-extrabold text-base sm:text-lg h-8 text-rose-600';
+
+          const box = document.getElementById('r3-word-box');
+          box.classList.add('shake');
+          setTimeout(() => box.classList.remove('shake'), 400);
+
+          r3Typed = Array(r3Current.blanks.length).fill('');
+          renderRound3Boxes();
+        }
+      }
+    });
+
+    // =========================================================================
+    // 7. KẾT THÚC & KHỞI ĐỘNG
+    // =========================================================================
+    function finishGame(completed) {
+      clearInterval(timerInterval);
+      currentRound = 0;
+      showScreen('screen-end');
+      document.getElementById('end-score').textContent = score;
+      if (completed) {
+        document.getElementById('end-title').textContent = 'Xuất sắc! Hoàn thành cả 3 vòng!';
+        document.getElementById('end-subtitle').textContent = 'Em nhớ hết 12 từ vựng đồ dùng gia đình rồi đấy!';
+        speakBritish('Congratulations! Well done!');
+      } else {
+        document.getElementById('end-title').textContent = 'Hết giờ rồi!';
+        document.getElementById('end-subtitle').textContent = 'Em làm tốt lắm, thử chơi lại để đạt điểm cao hơn nhé!';
+      }
+    }
+
+    document.getElementById('btn-start').addEventListener('click', () => {
+      score = 0;
+      startTimer();
+      initRound1();
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      score = 0;
+      startTimer();
+      initRound1();
+    });
+  </script>
+</body>
+</html>
